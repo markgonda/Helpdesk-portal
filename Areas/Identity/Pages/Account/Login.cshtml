@@ -1,0 +1,792 @@
+@page
+@using System.Linq
+@inject PublicTicketSystem.Services.TenantContext Tenant
+@model LoginModel
+
+@{
+    var org = Tenant.Current;
+    var appName = string.IsNullOrWhiteSpace(org?.OrganizationName) ? "Helpdesk Portal" : org!.OrganizationName;
+    var loginTitle = string.IsNullOrWhiteSpace(org?.LoginTitle) ? "Welcome back" : org!.LoginTitle!;
+    var loginSubtitle = string.IsNullOrWhiteSpace(org?.LoginSubtitle) ? "Sign in to manage tickets, knowledge, and team activity from one workspace." : org!.LoginSubtitle!;
+    var logoPath = string.IsNullOrWhiteSpace(org?.LogoPath) ? null : org!.LogoPath;
+    var accent = string.IsNullOrWhiteSpace(org?.ThemeColor) ? "#2563eb" : org!.ThemeColor!;
+    ViewData["Title"] = $"{loginTitle}";
+}
+
+<div class="login-shell modern-login-shell">
+    <div class="login-bg-orb login-bg-orb-one"></div>
+    <div class="login-bg-orb login-bg-orb-two"></div>
+    <div class="login-bg-grid"></div>
+    <div class="login-spotlight-beam"></div>
+    <div class="login-light-rays"></div>
+    <div class="login-particles" aria-hidden="true">
+        <span class="particle p1"></span>
+        <span class="particle p2"></span>
+        <span class="particle p3"></span>
+        <span class="particle p4"></span>
+        <span class="particle p5"></span>
+        <span class="particle p6"></span>
+        <span class="particle p7"></span>
+        <span class="particle p8"></span>
+    </div>
+
+    <div class="login-center-wrap modern-login-wrap">
+        <div class="login-center-col modern-login-col">
+            <div class="text-center login-brand-block">
+                <div class="login-logo-wrap">
+                    @if (!string.IsNullOrWhiteSpace(logoPath))
+                    {
+                        <img src="@logoPath" alt="@appName logo" class="modern-login-logo" />
+                    }
+                    else
+                    {
+                        <div class="login-logo-fallback">@string.Concat(appName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(s => s[0]))</div>
+                    }
+                </div>
+                <div class="login-brand-kicker">@appName</div>
+                <h1 class="login-title mb-2">@loginTitle</h1>
+            </div>
+
+            <section class="card shadow-sm login-card modern-login-card border-0">
+                <div class="login-card-glow"></div>
+                <div class="position-relative">
+                    <div class="login-chip-row">
+                        <span class="login-chip">Secure access</span>
+                        <span class="login-chip login-chip-accent">MFA-ready</span>
+                    </div>
+
+                    
+                    <p class="login-subtitle text-center mb-4">@loginSubtitle</p>
+
+                    <div asp-validation-summary="ModelOnly" class="text-danger login-validation mb-3" role="alert"></div>
+
+                    <form method="post" asp-route-returnUrl="@Model.ReturnUrl" autocomplete="on" class="login-form-stack">
+                        <div class="floating-field mb-3">
+                            <input asp-for="Input.UserName" class="form-control form-control-lg" autocomplete="username" placeholder=" " />
+                            <label asp-for="Input.UserName"></label>
+                            <span asp-validation-for="Input.UserName" class="text-danger small d-block mt-2"></span>
+                        </div>
+
+                        <div class="floating-field mb-3">
+                            <input asp-for="Input.Password" class="form-control form-control-lg" autocomplete="current-password" placeholder=" " />
+                            <label asp-for="Input.Password"></label>
+                            <span asp-validation-for="Input.Password" class="text-danger small d-block mt-2"></span>
+                        </div>
+
+                        <div class="login-utility-row mb-3">
+                            <div class="form-check remember-check">
+                                <input class="form-check-input" asp-for="Input.RememberMe" />
+                                <label class="form-check-label" asp-for="Input.RememberMe"></label>
+                            </div>
+                            <a class="small login-inline-link" asp-page="./ForgotPassword">Forgot your password?</a>
+                        </div>
+
+                        <div class="login-action-row">
+                            <a class="small login-secondary-link" asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Create an account</a>
+                            <button type="submit" class="btn btn-primary login-submit-btn">Sign in</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+<style>
+    body {
+        overflow-x: hidden;
+        font-family: "Aptos", "Aptos Display", "Segoe UI Variable", "Segoe UI", "Inter", system-ui, sans-serif;
+    }
+
+    body > main#mainContent {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        padding: 0;
+        overflow: visible;
+        font-family: "Aptos", "Aptos Display", "Segoe UI Variable", "Segoe UI", "Inter", system-ui, sans-serif;
+    }
+
+    body > main#mainContent > .page-frame {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        overflow: visible;
+    }
+
+    .modern-login-shell {
+        --tenant-accent: @accent;
+        position: fixed;
+        inset: 0;
+        isolation: isolate;
+        overflow: hidden;
+        min-height: 100vh;
+        width: 100vw;
+        display: flex;
+        align-items: flex-start !important;
+        justify-content: center;
+        padding: 14px 16px 32px;
+        margin: 0 !important;
+        background:
+            radial-gradient(circle at 18% 16%, color-mix(in srgb, var(--tenant-accent) 24%, transparent), transparent 28%),
+            radial-gradient(circle at 76% 22%, color-mix(in srgb, var(--tenant-accent) 18%, white 10%), transparent 24%),
+            radial-gradient(circle at 82% 72%, color-mix(in srgb, var(--tenant-accent) 15%, cyan 15%), transparent 26%),
+            linear-gradient(115deg, rgba(5,10,22,1) 0%, rgba(3,11,29,1) 28%, rgba(5,18,47,1) 52%, rgba(3,10,25,1) 75%, rgba(2,7,18,1) 100%);
+        background-size: 140% 140%, 135% 135%, 130% 130%, 220% 220%;
+        animation: loginGradientShift 18s ease-in-out infinite alternate;
+    }
+
+    .modern-login-wrap {
+        --brand-shift-x: clamp(120px, 7vw, 152px);
+        --beam-shift-x: 0px;
+        --beam-shift-y: 0px;
+        --logo-parallax-x: 0px;
+        --logo-parallax-y: 0px;
+        width: 100%;
+        min-height: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start !important;
+        margin-top: 0 !important;
+        position: relative;
+        z-index: 2;
+        transform: translate3d(clamp(10px, 1.1vw, 22px), 0, 0);
+        transition: transform .22s ease-out;
+    }
+
+    .modern-login-col {
+        width: min(100%, 500px) !important;
+        margin: 0 auto;
+        padding-top: 0 !important;
+    }
+
+    .login-brand-block {
+        margin-bottom: 10px;
+    }
+
+    .login-logo-wrap {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        padding: 10px 18px;
+        transform: translate3d(calc(var(--brand-shift-x) + var(--logo-parallax-x)), var(--logo-parallax-y), 0);
+        border-radius: 18px;
+        background: linear-gradient(180deg, rgba(255,255,255,.99) 0%, rgba(244,248,255,.98) 100%);
+        border: 1px solid rgba(255,255,255,.22);
+        box-shadow: 0 20px 60px rgba(0,0,0,.28), 0 0 0 1px rgba(37,99,235,.08), 0 0 42px rgba(59,130,246,.16), inset 0 1px 0 rgba(255,255,255,.72);
+        position: relative;
+        transition: transform .2s ease-out, box-shadow .25s ease;
+    }
+
+    .login-logo-fallback {
+        width: 112px;
+        height: 112px;
+        border-radius: 32px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        background: linear-gradient(135deg, color-mix(in srgb, var(--tenant-accent) 88%, white 12%), color-mix(in srgb, var(--tenant-accent) 64%, black 36%));
+        color:#fff;
+        font-size:2rem;
+        font-weight:800;
+        letter-spacing:.08em;
+        box-shadow:0 22px 44px rgba(15,23,42,.26);
+        margin: 0 auto;
+    }
+
+    .modern-login-logo {
+        display: block;
+        margin: 0 auto;
+        width: min(100%, 310px) !important;
+        max-width: 310px !important;
+        height: auto;
+        filter: drop-shadow(0 10px 20px rgba(255,255,255,.18)) drop-shadow(0 10px 30px rgba(17,24,39,.18));
+    }
+
+    .login-brand-kicker {
+        margin-top: 12px;
+        color: #7fb3ff;
+        font-size: .82rem;
+        text-transform: uppercase;
+        letter-spacing: .16em;
+        font-weight: 800;
+    }
+
+    .modern-login-card {
+        position: relative;
+        padding: 1.7rem !important;
+        border-radius: 24px !important;
+        background:
+            linear-gradient(180deg, rgba(15,23,42,.62) 0%, rgba(6,12,26,.80) 100%),
+            linear-gradient(135deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.03) 42%, rgba(96,165,250,.09) 100%) !important;
+        border: 1px solid rgba(148,190,255,.16) !important;
+        backdrop-filter: blur(22px) saturate(125%);
+        -webkit-backdrop-filter: blur(22px) saturate(125%);
+        box-shadow:
+            0 34px 100px rgba(0,0,0,.5),
+            0 0 0 1px rgba(255,255,255,.05),
+            inset 0 1px 0 rgba(255,255,255,.10),
+            inset 0 -18px 38px rgba(2,8,23,.22),
+            0 0 70px rgba(37,99,235,.22);
+        overflow: hidden;
+        animation: loginCardIn .7s cubic-bezier(.21,.9,.31,1) both;
+    }
+
+    .login-card-glow {
+        position: absolute;
+        inset: -38% auto auto 50%;
+        width: 390px;
+        height: 390px;
+        transform: translateX(calc(-50% + var(--card-glow-shift, 0px)));
+        background: radial-gradient(circle, rgba(125,211,252,.32) 0%, rgba(96,165,250,.18) 30%, rgba(59,130,246,.08) 52%, rgba(59,130,246,0) 72%);
+        pointer-events: none;
+        filter: blur(14px);
+        transition: transform .18s ease-out;
+    }
+
+    .login-chip-row {
+        display: flex;
+        justify-content: center;
+        gap: .65rem;
+        flex-wrap: wrap;
+        margin-bottom: 1rem;
+    }
+
+    .login-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        padding: .38rem .8rem;
+        border-radius: 999px;
+        border: 1px solid rgba(128,153,196,.22);
+        background: rgba(255,255,255,.04);
+        color: #b7c9ea;
+        font-size: .76rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .08em;
+    }
+
+    .login-chip-accent {
+        background: rgba(37,99,235,.14);
+        border-color: rgba(96,165,250,.32);
+        color: #d8e9ff;
+    }
+
+    .login-title {
+        color: #f7fbff;
+        font-weight: 900;
+        font-size: clamp(1.9rem, 3.5vw, 2.45rem);
+        line-height: 1.04;
+        margin-bottom: .75rem;
+        text-wrap: balance;
+    }
+
+    .helpdesk-title {
+        font-family: "Aptos", "Aptos Display", "Segoe UI Variable", "Segoe UI", "Inter", system-ui, sans-serif !important;
+        text-wrap: balance;
+        font-weight: 800 !important;
+        font-style: normal;
+        letter-spacing: -.02em;
+    }
+
+    .login-subtitle {
+        color: #99abc8;
+        font-size: 1rem;
+        line-height: 1.6;
+        max-width: 34ch;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .login-validation ul {
+        margin-bottom: 0;
+        padding-left: 1rem;
+    }
+
+    .login-form-stack {
+        position: relative;
+        z-index: 1;
+    }
+
+    .floating-field {
+        position: relative;
+    }
+
+    .floating-field .form-control {
+        min-height: 64px;
+        padding: 1.45rem 1rem .55rem !important;
+        border-radius: 16px !important;
+        border: 1px solid rgba(255,255,255,.10);
+        background: rgba(255,255,255,.06) !important;
+        color: #f7fbff !important;
+        transition: border-color .2s ease, box-shadow .2s ease, transform .14s ease, background-color .2s ease;
+    }
+
+    .floating-field .form-control::placeholder {
+        color: transparent;
+    }
+
+    .floating-field label {
+        position: absolute;
+        left: 1rem;
+        top: 1rem;
+        color: #92a6c7;
+        font-weight: 700;
+        pointer-events: none;
+        transition: all .18s ease;
+        transform-origin: left top;
+        background: transparent;
+    }
+
+    .floating-field .form-control:focus,
+    .floating-field .form-control:not(:placeholder-shown) {
+        border-color: rgba(96,165,250,.58);
+        box-shadow: 0 0 0 .22rem rgba(37,99,235,.18), 0 0 24px rgba(37,99,235,.10);
+        transform: translateY(-1px);
+        background: rgba(255,255,255,.07) !important;
+    }
+
+    .floating-field .form-control:focus + label,
+    .floating-field .form-control:not(:placeholder-shown) + label {
+        transform: translateY(-.55rem) scale(.78);
+        color: #7fb3ff;
+    }
+
+    .login-utility-row,
+    .login-action-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .remember-check {
+        margin-bottom: 0;
+        min-height: unset;
+    }
+
+    .remember-check .form-check-input {
+        width: 1.05rem;
+        height: 1.05rem;
+        flex: 0 0 1.05rem;
+        border-radius: .28rem;
+        margin-top: 0;
+        border-color: rgba(255,255,255,.24);
+        background-color: rgba(255,255,255,.06);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+        vertical-align: middle;
+    }
+
+    .remember-check .form-check-input:checked {
+        background-color: #1d74d2;
+        border-color: #1d74d2;
+    }
+
+    .remember-check {
+        display: inline-flex;
+        align-items: center;
+        gap: .55rem;
+    }
+
+    .remember-check .form-check-input {
+        appearance: none;
+        -webkit-appearance: none;
+        cursor: pointer;
+        display: inline-grid;
+        place-content: center;
+    }
+
+    .remember-check .form-check-input::after {
+        content: "";
+        width: .62rem;
+        height: .62rem;
+        transform: scale(0);
+        transition: transform .14s ease-in-out;
+        clip-path: polygon(14% 44%, 0 59%, 41% 100%, 100% 18%, 84% 4%, 39% 62%);
+        background: #f8fbff;
+    }
+
+    .remember-check .form-check-input:checked::after {
+        transform: scale(1);
+    }
+
+    .remember-check .form-check-label {
+        color: #d6e2f3;
+        font-weight: 600;
+        line-height: 1.2;
+        cursor: pointer;
+    }
+
+    .login-inline-link,
+    .login-secondary-link {
+        color: #6db3ff;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .login-inline-link:hover,
+    .login-secondary-link:hover {
+        color: #9cccff;
+        text-decoration: underline;
+    }
+
+    .login-submit-btn {
+        min-width: 136px;
+        padding: .92rem 1.38rem;
+        border: 0;
+        border-radius: 14px !important;
+        font-weight: 800;
+        letter-spacing: .01em;
+        background: linear-gradient(135deg, #2491f2 0%, #2563eb 46%, #4f46e5 100%) !important;
+        box-shadow: 0 16px 34px rgba(37,99,235,.30), inset 0 1px 0 rgba(255,255,255,.22), 0 0 24px rgba(59,130,246,.20);
+        transition: transform .15s ease, box-shadow .25s ease, filter .25s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .login-submit-btn::before {
+        content: "";
+        position: absolute;
+        inset: -20% auto -20% -46%;
+        width: 40%;
+        background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.42), rgba(255,255,255,0));
+        transform: skewX(-18deg) translateX(-210%);
+        transition: transform .82s cubic-bezier(.22,.9,.28,1);
+        pointer-events: none;
+    }
+
+    .login-submit-btn:hover,
+    .login-submit-btn:focus {
+        transform: translateY(-2px) scale(1.02);
+        box-shadow: 0 22px 46px rgba(37,99,235,.40), 0 0 34px rgba(59,130,246,.38);
+        filter: brightness(1.05);
+    }
+
+    .login-submit-btn:hover::before,
+    .login-submit-btn:focus::before {
+        transform: skewX(-18deg) translateX(470%);
+    }
+
+    .login-submit-btn:active {
+        transform: translateY(0);
+    }
+
+
+
+    .login-spotlight-beam {
+        position: absolute;
+        inset: -14% -10% auto;
+        height: min(82vh, 820px);
+        z-index: 0;
+        pointer-events: none;
+        opacity: .88;
+        mix-blend-mode: screen;
+        background:
+            radial-gradient(circle at 50% 6%, rgba(191,219,254,.30) 0%, rgba(125,211,252,.18) 12%, rgba(96,165,250,.10) 24%, rgba(59,130,246,0) 56%),
+            conic-gradient(from 180deg at 50% 0%, rgba(255,255,255,0) 0deg, rgba(148,197,255,.20) 18deg, rgba(255,255,255,.08) 30deg, rgba(37,99,235,.22) 42deg, rgba(255,255,255,0) 62deg, rgba(255,255,255,0) 298deg, rgba(147,197,253,.18) 320deg, rgba(255,255,255,.06) 332deg, rgba(255,255,255,0) 360deg);
+        filter: blur(10px);
+        transform: translate3d(var(--beam-shift-x), var(--beam-shift-y), 0) perspective(900px) rotateX(63deg) scale(1.2, 1);
+        transform-origin: top center;
+        transition: transform .16s ease-out, opacity .2s ease;
+        animation: spotlightDrift 14s ease-in-out infinite alternate;
+    }
+
+    .login-bg-orb {
+        position: absolute;
+        border-radius: 999px;
+        filter: blur(18px);
+        opacity: .55;
+        animation: loginFloat 12s ease-in-out infinite;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .login-bg-orb-one {
+        width: 260px;
+        height: 260px;
+        top: 24px;
+        left: calc(50% - 360px);
+        background: radial-gradient(circle, rgba(37,99,235,.28) 0%, rgba(37,99,235,.05) 55%, rgba(37,99,235,0) 75%);
+    }
+
+    .login-bg-orb-two {
+        width: 320px;
+        height: 320px;
+        top: 180px;
+        left: calc(50% + 120px);
+        background: radial-gradient(circle, rgba(56,189,248,.18) 0%, rgba(56,189,248,.04) 55%, rgba(56,189,248,0) 76%);
+        animation-delay: -4s;
+    }
+
+    .login-bg-grid {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        opacity: .10;
+        transform: translate3d(var(--grid-shift-x, 0px), var(--grid-shift-y, 0px), 0);
+        transition: transform .22s ease-out;
+        background-image:
+            linear-gradient(rgba(125,146,180,.06) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(125,146,180,.06) 1px, transparent 1px);
+        background-size: 120px 120px;
+        background-position: center center;
+        mask-image: radial-gradient(circle at center, rgba(255,255,255,.75), rgba(255,255,255,.18) 68%, transparent 100%);
+        animation: gridDrift 36s linear infinite;
+    }
+
+    .login-light-rays {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        opacity: .36;
+        pointer-events: none;
+        background:
+            radial-gradient(circle at 50% 12%, rgba(96,165,250,.18) 0%, rgba(96,165,250,0) 36%),
+            linear-gradient(112deg, rgba(59,130,246,0) 24%, rgba(59,130,246,.12) 36%, rgba(255,255,255,.05) 43%, rgba(59,130,246,0) 52%),
+            linear-gradient(71deg, rgba(59,130,246,0) 32%, rgba(59,130,246,.10) 45%, rgba(255,255,255,.03) 52%, rgba(59,130,246,0) 62%),
+            linear-gradient(92deg, rgba(255,255,255,0) 0%, rgba(147,197,253,.04) 48%, rgba(255,255,255,0) 100%);
+        background-repeat: no-repeat;
+        background-size: 100% 100%, 155% 155%, 145% 145%, 180% 180%;
+        background-position: center top, center center, center center, center center;
+        mix-blend-mode: screen;
+        transform: translate3d(var(--ray-shift-x, 0px), var(--ray-shift-y, 0px), 0);
+        transition: transform .18s ease-out;
+        animation: raysSweep 18s cubic-bezier(.4,0,.2,1) infinite alternate;
+    }
+
+    .login-particles {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        overflow: hidden;
+        transform: translate3d(var(--particle-shift-x, 0px), var(--particle-shift-y, 0px), 0);
+        transition: transform .12s ease-out;
+        will-change: transform;
+    }
+
+    .login-particles .particle {
+        position: absolute;
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: radial-gradient(circle, rgba(186,230,253,.98) 0%, rgba(96,165,250,.56) 42%, rgba(96,165,250,0) 72%);
+        box-shadow: 0 0 12px rgba(147,197,253,.24);
+        opacity: .52;
+        animation: particleFloat 14s linear infinite;
+        will-change: transform, opacity;
+    }
+
+    .login-particles .p1 { left: 14%; top: 78%; animation-duration: 15s; animation-delay: -1s; }
+    .login-particles .p2 { left: 22%; top: 62%; animation-duration: 18s; animation-delay: -7s; }
+    .login-particles .p3 { left: 36%; top: 84%; animation-duration: 16s; animation-delay: -4s; }
+    .login-particles .p4 { left: 58%; top: 72%; animation-duration: 17s; animation-delay: -12s; }
+    .login-particles .p5 { left: 66%; top: 80%; animation-duration: 13s; animation-delay: -5s; }
+    .login-particles .p6 { left: 74%; top: 68%; animation-duration: 19s; animation-delay: -10s; }
+    .login-particles .p7 { left: 82%; top: 86%; animation-duration: 14s; animation-delay: -2s; }
+    .login-particles .p8 { left: 48%; top: 64%; animation-duration: 20s; animation-delay: -15s; }
+
+    @@keyframes spotlightDrift {
+        0% { transform: translate3d(calc(var(--beam-shift-x) - 18px), calc(var(--beam-shift-y) - 6px), 0) perspective(900px) rotateX(63deg) scale(1.18, .98); opacity: .72; }
+        50% { opacity: .95; }
+        100% { transform: translate3d(calc(var(--beam-shift-x) + 24px), calc(var(--beam-shift-y) + 8px), 0) perspective(900px) rotateX(66deg) scale(1.24, 1.04); opacity: .82; }
+    }
+
+    @@keyframes loginFloat {
+        0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+        50% { transform: translate3d(0, 14px, 0) scale(1.04); }
+    }
+
+    @@keyframes loginGradientShift {
+        0% { background-position: 0% 0%, 100% 0%, 100% 100%, 0% 0%; }
+        50% { background-position: 6% 4%, 94% 6%, 98% 94%, 50% 38%; }
+        100% { background-position: 12% 8%, 88% 14%, 92% 88%, 100% 72%; }
+    }
+
+    @@keyframes gridDrift {
+        from { transform: translate3d(0,0,0); }
+        to { transform: translate3d(0,18px,0); }
+    }
+
+    @@keyframes raysSweep {
+        0% { transform: translate3d(calc(var(--ray-shift-x, 0px) - 1.5%), calc(var(--ray-shift-y, 0px) - 1%), 0) rotate(-1.8deg) scale(1); opacity: .34; }
+        50% { opacity: .52; }
+        100% { transform: translate3d(calc(var(--ray-shift-x, 0px) + 1.5%), calc(var(--ray-shift-y, 0px) + 1%), 0) rotate(1.8deg) scale(1.05); opacity: .4; }
+    }
+
+    @@keyframes particleFloat {
+        0% { transform: translate3d(0, 0, 0) scale(.82); opacity: 0; }
+        10% { opacity: .56; }
+        50% { transform: translate3d(6px, -88px, 0) scale(1); }
+        85% { opacity: .4; }
+        100% { transform: translate3d(-4px, -190px, 0) scale(1.14); opacity: 0; }
+    }
+
+    @@keyframes loginCardIn {
+        0% { opacity: 0; transform: translate3d(0, 22px, 0) scale(.985); }
+        100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+
+
+    @@media (min-width: 992px) {
+        .login-logo-wrap {
+            transform: translate3d(calc(60px + var(--logo-parallax-x)), var(--logo-parallax-y), 0);
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .modern-login-shell {
+        --tenant-accent: @accent;
+            padding-top: 10px;
+        }
+
+        .modern-login-wrap {
+            transform: translateX(0);
+        }
+
+        .modern-login-col {
+            width: min(100%, 100%) !important;
+        }
+
+        .modern-login-card {
+            padding: 1.35rem !important;
+            border-radius: 20px !important;
+        }
+
+        .login-logo-fallback {
+        width: 112px;
+        height: 112px;
+        border-radius: 32px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        background: linear-gradient(135deg, color-mix(in srgb, var(--tenant-accent) 88%, white 12%), color-mix(in srgb, var(--tenant-accent) 64%, black 36%));
+        color:#fff;
+        font-size:2rem;
+        font-weight:800;
+        letter-spacing:.08em;
+        box-shadow:0 22px 44px rgba(15,23,42,.26);
+        margin: 0 auto;
+    }
+
+    .modern-login-logo {
+            width: min(100%, 240px) !important;
+        }
+
+        .login-title {
+            font-size: 1.8rem;
+        }
+
+        .login-action-row {
+            align-items: stretch;
+        }
+
+        .login-submit-btn {
+            width: 100%;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        body > main#mainContent {
+            padding-left: 10px;
+            padding-right: 10px;
+        }
+
+        .modern-login-shell {
+        --tenant-accent: @accent;
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+        .modern-login-wrap {
+            transform: none;
+        }
+
+        .login-logo-wrap {
+            padding: 8px 12px;
+        }
+
+        .login-logo-fallback {
+        width: 112px;
+        height: 112px;
+        border-radius: 32px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        background: linear-gradient(135deg, color-mix(in srgb, var(--tenant-accent) 88%, white 12%), color-mix(in srgb, var(--tenant-accent) 64%, black 36%));
+        color:#fff;
+        font-size:2rem;
+        font-weight:800;
+        letter-spacing:.08em;
+        box-shadow:0 22px 44px rgba(15,23,42,.26);
+        margin: 0 auto;
+    }
+
+    .modern-login-logo {
+            width: min(100%, 215px) !important;
+        }
+
+        .floating-field .form-control {
+            min-height: 58px;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .modern-login-wrap {
+            --brand-shift-x: clamp(30px, 8vw, 46px);
+        }
+    }
+
+    @@media (min-width: 1400px) {
+        .modern-login-wrap {
+            --brand-shift-x: clamp(84px, 4.3vw, 112px);
+        }
+    }
+</style>
+
+<script>
+    (() => {
+        const shell = document.querySelector('.modern-login-shell');
+        if (!shell || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        let frame = null;
+        const setVars = (x, y) => {
+            shell.style.setProperty('--particle-shift-x', `${x * 14}px`);
+            shell.style.setProperty('--particle-shift-y', `${y * 9}px`);
+            shell.style.setProperty('--ray-shift-x', `${x * 18}px`);
+            shell.style.setProperty('--ray-shift-y', `${y * 10}px`);
+            shell.style.setProperty('--grid-shift-x', `${x * 8}px`);
+            shell.style.setProperty('--grid-shift-y', `${y * 5}px`);
+            shell.style.setProperty('--card-glow-shift', `${x * 14}px`);
+            shell.style.setProperty('--beam-shift-x', `${x * 24}px`);
+            shell.style.setProperty('--beam-shift-y', `${y * 14}px`);
+            shell.style.setProperty('--logo-parallax-x', `${x * 8}px`);
+            shell.style.setProperty('--logo-parallax-y', `${y * 4}px`);
+        };
+
+        const handleMove = (clientX, clientY) => {
+            const rect = shell.getBoundingClientRect();
+            const x = (clientX - rect.left) / rect.width - 0.5;
+            const y = (clientY - rect.top) / rect.height - 0.5;
+            if (frame) cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(() => setVars(x, y));
+        };
+
+        window.addEventListener('mousemove', (e) => handleMove(e.clientX, e.clientY), { passive: true });
+        window.addEventListener('mouseleave', () => setVars(0, 0), { passive: true });
+        window.addEventListener('deviceorientation', (e) => {
+            const x = Math.max(-0.5, Math.min(0.5, (e.gamma || 0) / 60));
+            const y = Math.max(-0.5, Math.min(0.5, (e.beta || 0) / 120));
+            if (frame) cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(() => setVars(x, y));
+        }, { passive: true });
+    })();
+</script>
+
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

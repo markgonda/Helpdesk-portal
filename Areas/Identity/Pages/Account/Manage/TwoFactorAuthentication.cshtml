@@ -1,0 +1,186 @@
+@page
+@using Microsoft.AspNetCore.Http.Features
+@model TwoFactorAuthenticationModel
+@{
+    ViewData["Title"] = "Two-factor authentication (2FA)";
+    ViewData["ActivePage"] = ManageNavPages.TwoFactorAuthentication;
+}
+
+<partial name="_StatusMessage" for="StatusMessage" />
+
+<h3 class="mb-3">@ViewData["Title"]</h3>
+
+@{
+    var consentFeature = HttpContext.Features.Get<ITrackingConsentFeature>();
+}
+
+@if (!(consentFeature?.CanTrack ?? true))
+{
+    <div class="alert alert-danger">
+        <strong>Privacy and cookie policy have not been accepted.</strong>
+        <p class="mb-0">You must accept the policy before you can enable 2FA.</p>
+    </div>
+}
+else
+{
+    <div class="row g-3" style="max-width: 980px;">
+        <div class="col-12 col-lg-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <h5 class="card-title mb-0">Status</h5>
+                        @if (Model.Is2faEnabled)
+                        {
+                            <span class="badge bg-success">Enabled</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Not enabled</span>
+                        }
+                    </div>
+
+                    <p class="text-muted mt-2 mb-3">
+                        2FA adds an extra layer of security when signing in.
+                    </p>
+
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        @if (Model.IsMachineRemembered)
+                        {
+                            <form method="post" class="d-inline">
+                                <button type="submit" class="btn btn-outline-primary">Forget this browser</button>
+                            </form>
+                        }
+                        <a class="btn btn-outline-secondary" asp-page="./BackupCodes">Backup codes</a>
+                    </div>
+
+                    <hr />
+
+                    @if (Model.Is2faEnabled)
+                    {
+                        if (Model.RecoveryCodesLeft == 0)
+                        {
+                            <div class="alert alert-danger mb-0">
+                                <strong>You have no backup codes left.</strong>
+                                <div>Generate new ones on the <a asp-page="./BackupCodes">Backup codes</a> page.</div>
+                            </div>
+                        }
+                        else if (Model.RecoveryCodesLeft <= 3)
+                        {
+                            <div class="alert alert-warning mb-0">
+                                <strong>Backup codes left: @Model.RecoveryCodesLeft</strong>
+                                <div>Consider generating a new set.</div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-info mb-0">
+                                Backup codes left: <strong>@Model.RecoveryCodesLeft</strong>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="alert alert-info mb-0">
+                            Enable either an authenticator app or a verified phone number below.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <h5 class="card-title mb-0">Authenticator app</h5>
+                        @if (Model.HasAuthenticator)
+                        {
+                            <span class="badge bg-success">Ready</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Not set up</span>
+                        }
+                    </div>
+
+                    <p class="text-muted mt-2">
+                        Use Google Authenticator, Microsoft Authenticator, Authy, etc.
+                    </p>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <a id="enable-authenticator" asp-page="./EnableAuthenticator" class="btn btn-primary">
+                            @(Model.HasAuthenticator ? "Set up authenticator" : "Add authenticator")
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <h5 class="card-title mb-0">Phone (SMS)</h5>
+                        @if (!Model.HasPhoneNumber)
+                        {
+                            <span class="badge bg-secondary">No phone</span>
+                        }
+                        else if (!Model.IsPhoneNumberConfirmed)
+                        {
+                            <span class="badge bg-warning text-dark">Unverified</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success">Verified</span>
+                        }
+                    </div>
+
+                    <p class="text-muted mt-2">
+                        Receive a code by text message when signing in.
+                    </p>
+
+                    @if (!Model.HasPhoneNumber)
+                    {
+                        <div class="alert alert-info mb-0">
+                            Add a phone number on your <a asp-page="./Index">Profile</a> page to enable SMS.
+                        </div>
+                    }
+                    else if (!Model.IsPhoneNumberConfirmed)
+                    {
+                        <div class="row g-3 align-items-end" style="max-width: 760px;">
+                            <div class="col-12 col-md-4">
+                                <form method="post" asp-page-handler="SendSmsCode">
+                                    <button type="submit" class="btn btn-primary w-100">Send verification code</button>
+                                </form>
+                            </div>
+                            <div class="col-12 col-md-5">
+                                <div class="form-floating">
+                                    <input asp-for="SmsVerificationCode" class="form-control" placeholder="123456" />
+                                    <label asp-for="SmsVerificationCode"></label>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-3">
+                                <form method="post" asp-page-handler="VerifySmsCode">
+                                    <button type="submit" class="btn btn-success w-100">Verify</button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <form method="post" asp-page-handler="EnableSms2fa" class="d-inline">
+                                <button type="submit" class="btn btn-primary">Enable 2FA (SMS)</button>
+                            </form>
+                            <span class="text-muted">You can choose SMS at sign-in.</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

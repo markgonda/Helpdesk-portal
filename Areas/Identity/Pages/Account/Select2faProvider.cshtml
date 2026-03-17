@@ -1,0 +1,17 @@
+@page
+@model PublicTicketSystem.Areas.Identity.Pages.Account.Select2faProviderModel
+@{
+    ViewData["Title"] = "Two-factor authentication";
+}
+
+<h1>@ViewData["Title"]</h1>
+<p>Select how you'd like to receive your 2FA code.</p>
+
+<partial name="_StatusMessage" for="StatusMessage" />
+
+<form method="post">
+    <div class="mb-3" style="max-width: 420px;">
+        <select asp-for="SelectedProvider" asp-items="Model.Providers" class="form-select"></select>
+    </div>
+    <button type="submit" class="btn btn-primary">Continue</button>
+</form>

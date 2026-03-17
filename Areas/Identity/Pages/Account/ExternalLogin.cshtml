@@ -1,0 +1,19 @@
+@page
+@model PublicTicketSystem.Areas.Identity.Pages.Account.ExternalLoginModel
+@{
+    ViewData["Title"] = "External login";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+@* This page is primarily a callback endpoint for external providers.
+   If something goes wrong, we show the error message and a link back to Login. *@
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger">@Model.ErrorMessage</div>
+}
+
+<p>
+    <a asp-page="./Login">Back to login</a>
+</p>
