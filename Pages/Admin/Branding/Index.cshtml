@@ -1,0 +1,140 @@
+@page
+@model PublicTicketSystem.Pages.Admin.Branding.IndexModel
+@{
+    ViewData["Title"] = "Organization Branding";
+}
+
+<div class="page-frame py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div class="w-100">
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        <span class="text-muted small text-uppercase fw-semibold">Tenants</span>
+                        @foreach (var tenant in Model.Organizations)
+                        {
+                            <a class="btn btn-sm @(string.Equals(Model.Tenant, tenant.TenantKey, StringComparison.OrdinalIgnoreCase) ? "btn-primary" : "btn-outline-secondary")" href="/Admin/Branding?tenant=@tenant.TenantKey">@tenant.OrganizationName</a>
+                        }
+                        <a class="btn btn-sm btn-outline-success" href="/Admin/Branding?tenant=new-tenant">+ New tenant</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div>
+            <h1 class="mb-1">Organization branding</h1>
+            <p class="text-muted mb-0">Customize the login page, header title, logo, and accent color so the app feels like a real multi-tenant help desk product.</p>
+        </div>
+        <a class="btn btn-outline-secondary" href="/Admin/Roles">Manage roles</a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <form method="post" class="row g-3">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                        <div class="col-md-4">
+                            <label asp-for="Input.TenantKey" class="form-label"></label>
+                            <input asp-for="Input.TenantKey" class="form-control" />
+                            <div class="form-text">Used in URLs like <code>?tenant=demo</code>.</div>
+                            <span asp-validation-for="Input.TenantKey" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-5">
+                            <label asp-for="Input.Hostnames" class="form-label"></label>
+                            <input asp-for="Input.Hostnames" class="form-control" placeholder="demo.local, demo.helpdesk.test" />
+                            <div class="form-text">Optional comma-separated hostnames for automatic tenant matching.</div>
+                            <span asp-validation-for="Input.Hostnames" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-3 d-flex align-items-end">
+                            <div class="form-check form-switch">
+                                <input asp-for="Input.IsDefault" class="form-check-input" />
+                                <label asp-for="Input.IsDefault" class="form-check-label"></label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="Input.OrganizationName" class="form-label"></label>
+                            <input asp-for="Input.OrganizationName" class="form-control" />
+                            <span asp-validation-for="Input.OrganizationName" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="Input.HeaderTitle" class="form-label"></label>
+                            <input asp-for="Input.HeaderTitle" class="form-control" />
+                            <span asp-validation-for="Input.HeaderTitle" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="Input.LoginTitle" class="form-label"></label>
+                            <input asp-for="Input.LoginTitle" class="form-control" />
+                            <span asp-validation-for="Input.LoginTitle" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="Input.SupportEmail" class="form-label"></label>
+                            <input asp-for="Input.SupportEmail" class="form-control" placeholder="support@example.com" />
+                            <span asp-validation-for="Input.SupportEmail" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="Input.LoginSubtitle" class="form-label"></label>
+                            <textarea asp-for="Input.LoginSubtitle" class="form-control" rows="3"></textarea>
+                            <span asp-validation-for="Input.LoginSubtitle" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-8">
+                            <label asp-for="Input.LogoPath" class="form-label"></label>
+                            <input asp-for="Input.LogoPath" class="form-control" placeholder="/images/logo.svg or https://..." />
+                            <div class="form-text">Use a public URL or a local path under <code>wwwroot</code>.</div>
+                            <span asp-validation-for="Input.LogoPath" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="Input.ThemeColor" class="form-label"></label>
+                            <div class="input-group">
+                                <input asp-for="Input.ThemeColor" class="form-control" placeholder="#2563eb" />
+                                <input type="color" class="form-control form-control-color" value="@(string.IsNullOrWhiteSpace(Model.Input.ThemeColor) ? "#2563eb" : Model.Input.ThemeColor)" oninput="document.getElementById('Input_ThemeColor').value = this.value;" />
+                            </div>
+                            <span asp-validation-for="Input.ThemeColor" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-12 d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">Save branding</button>
+                            <a class="btn btn-outline-secondary" href="/Identity/Account/Login">Preview login</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-3">Preview</h2>
+                    <div class="rounded-4 border p-4" style="background: linear-gradient(135deg, rgba(15,23,42,.98), rgba(30,41,59,.96)); color: #fff;">
+                        @if (!string.IsNullOrWhiteSpace(Model.Input.LogoPath))
+                        {
+                            <img src="@Model.Input.LogoPath" alt="Logo preview" style="max-width: 180px; max-height: 64px; object-fit: contain; display:block; margin-bottom: 1rem;" />
+                        }
+                        <div class="small text-uppercase opacity-75 mb-2">Header</div>
+                        <div class="fw-bold fs-4 mb-3">@(string.IsNullOrWhiteSpace(Model.Input.HeaderTitle) ? Model.Input.OrganizationName : Model.Input.HeaderTitle)</div>
+                        <div class="small text-uppercase opacity-75 mb-2">Login</div>
+                        <div class="fw-semibold fs-5 mb-2">@(string.IsNullOrWhiteSpace(Model.Input.LoginTitle) ? "Welcome back" : Model.Input.LoginTitle)</div>
+                        <div class="opacity-75 mb-3">@Model.Input.LoginSubtitle</div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="d-inline-block rounded-circle" style="width:14px;height:14px;background:@(string.IsNullOrWhiteSpace(Model.Input.ThemeColor) ? "#2563eb" : Model.Input.ThemeColor);"></span>
+                            <span class="small">Accent @(string.IsNullOrWhiteSpace(Model.Input.ThemeColor) ? "#2563eb" : Model.Input.ThemeColor)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,29 @@
+@page "{id:int}"
+@model PublicTicketSystem.Pages.Knowledge.DeleteModel
+@{
+    ViewData["Title"] = "Delete Knowledge Article";
+}
+
+<h1 class="mb-4">Delete Knowledge Article</h1>
+
+@if (Model.Article == null)
+{
+    <div class="alert alert-warning">Article not found.</div>
+}
+else
+{
+    <h2 class="mb-2">@Model.Article.Title</h2>
+    <div class="text-muted mb-3">Are you sure you want to delete this article? This action cannot be undone.</div>
+
+    <div class="kb-article-content mb-3">@Html.Raw(Model.Article.Description)</div>
+
+    <form method="post" asp-route-id="@Model.Article.Id">
+        @Html.AntiForgeryToken()
+        @* include id as form field as a fallback for model binding when route values are not present *@
+        <input type="hidden" name="id" value="@Model.Article.Id" />
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-danger">Delete</button>
+            <a class="btn btn-secondary" asp-page="./Details" asp-route-id="@Model.Article.Id">Cancel</a>
+        </div>
+    </form>
+}

@@ -1,0 +1,226 @@
+@page
+@using System.Security.Claims
+@using System.Linq
+@model PublicTicketSystem.Pages.Knowledge.KbIndexModel
+@{
+    ViewData["Title"] = "Knowledge Base";
+}
+
+@functions {
+    private string Excerpt(string html, int max = 120)
+    {
+        if (string.IsNullOrWhiteSpace(html)) return string.Empty;
+        var plain = System.Text.RegularExpressions.Regex.Replace(html, "<.*?>", string.Empty);
+        plain = System.Net.WebUtility.HtmlDecode(plain).Trim();
+        if (plain.Length <= max) return plain;
+        return plain.Substring(0, max).TrimEnd() + "...";
+    }
+
+    private string Initials(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "KB";
+        var parts = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 1) return parts[0].Length >= 2 ? parts[0].Substring(0, 2).ToUpper() : parts[0].ToUpper();
+        return string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    }
+}
+
+@{
+    var categoryPairs = Model.ArticlesByCategory.OrderBy(k => k.Key).ToList();
+    var kv = categoryPairs.FirstOrDefault(k => string.Equals(k.Key, Model.SelectedCategory, StringComparison.OrdinalIgnoreCase));
+    if (string.IsNullOrWhiteSpace(kv.Key) && categoryPairs.Any())
+    {
+        kv = categoryPairs.First();
+    }
+
+    var category = !string.IsNullOrWhiteSpace(kv.Key)
+        ? kv.Key
+        : (Model.SelectedCategory ?? Model.Categories.FirstOrDefault() ?? "Knowledge Base");
+    var articles = kv.Value ?? new List<PublicTicketSystem.Models.KnowledgeArticle>();
+    var totalArticles = Model.CategoryCounts.Sum(x => x.Value);
+}
+
+<div class="kb-shell">
+    <div class="kb-hero mb-4">
+        <div>
+            <div class="kb-eyebrow">Internal help center</div>
+            <h1 class="mb-2">Knowledge Base</h1>
+            <p class="kb-hero-text mb-0">Browse support articles by category, open the most relevant guide quickly, and keep your team aligned with a cleaner knowledge layout.</p>
+        </div>
+        <div class="kb-hero-stats">
+            <div class="kb-stat-card">
+                <div class="kb-stat-value">@Model.Categories.Count</div>
+                <div class="kb-stat-label">Categories</div>
+            </div>
+            <div class="kb-stat-card">
+                <div class="kb-stat-value">@totalArticles</div>
+                <div class="kb-stat-label">Articles</div>
+            </div>
+            <div class="kb-stat-card kb-stat-card--accent">
+                <div class="kb-stat-value">@articles.Count</div>
+                <div class="kb-stat-label">In @category</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 align-items-start">
+        <div class="col-lg-3 col-md-4">
+            <div class="kb-nav-card sticky-top" style="top: 110px;">
+                <div class="kb-nav-card-header">
+                    <h2 class="h5 mb-1">Categories</h2>
+                    <div class="text-muted small">Choose a section to filter the articles.</div>
+                </div>
+
+                <div class="kb-nav-list">
+                    @foreach (var cat in Model.Categories)
+                    {
+                        var isActive = string.Equals(cat, Model.SelectedCategory, StringComparison.OrdinalIgnoreCase);
+                        var count = Model.CategoryCounts.TryGetValue(cat, out var items) ? items : 0;
+                        <a class="kb-nav-link @(isActive ? "active" : "")"
+                           href="@Url.Page("/Knowledge/KbIndex", new { kbCategory = System.Uri.EscapeDataString(cat) })">
+                            <span class="kb-nav-link-main">
+                                <span class="kb-nav-icon">@Initials(cat)</span>
+                                <span class="kb-nav-name">@cat</span>
+                            </span>
+                            <span class="kb-nav-count">@count</span>
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-9 col-md-8">
+            <div class="kb-content-card">
+                <div class="kb-content-header">
+                    <div>
+                        <div class="kb-section-label">Selected category</div>
+                        <h2 class="kb-selected-title mb-1">@category</h2>
+                    </div>
+                    <div class="kb-selected-pill">@articles.Count article@(articles.Count == 1 ? "" : "s")</div>
+                </div>
+
+                @if (Model.CategoryDescriptions != null && Model.CategoryDescriptions.TryGetValue(category, out var desc))
+                {
+                    <div class="kb-category-desc kb-category-desc-card">@desc</div>
+                }
+
+                <div class="kb-list-header">
+                    <h3 class="mb-0">Articles</h3>
+                    <div class="text-muted small">Open an article to view the full steps or edit it.</div>
+                </div>
+
+                <div class="kb-article-grid">
+                    @for (var articleIndex = 0; articleIndex < articles.Count; articleIndex++)
+                    {
+                        var a = articles[articleIndex];
+                        var currentUserId = User?.FindFirstValue(ClaimTypes.NameIdentifier);
+                        var canEdit = User?.Identity?.IsAuthenticated == true && (User.IsInRole("Admin") || User.IsInRole("Developer") || (!string.IsNullOrEmpty(currentUserId) && a.CreatedByUserId == currentUserId));
+                        var categoryArticleNumber = articleIndex + 1;
+
+                        <article id="kb-item-@a.Id" class="kb-article-card">
+                            <div class="kb-article-card-top">
+                                <div class="kb-article-meta-pill">Article #@categoryArticleNumber</div>
+                                <div class="kb-article-date">Created @a.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")</div>
+                            </div>
+
+                            <div class="kb-article-card-body">
+                                <a href="@Url.Page("/Knowledge/Details", new { id = a.Id })" class="kb-title-link kb-title-link-card">@a.Title</a>
+
+                                @if (!string.IsNullOrWhiteSpace(a.Description))
+                                {
+                                    <div class="kb-article-excerpt">@Excerpt(a.Description, 220)</div>
+                                }
+                            </div>
+
+                            <div class="kb-article-card-footer">
+                                <a class="btn btn-sm btn-outline-primary" href="@Url.Page("/Knowledge/Details", new { id = a.Id })">Open article</a>
+
+                                @if (canEdit)
+                                {
+                                    <div class="btn-group" role="group" aria-label="Article actions">
+                                        <a role="button" class="btn btn-sm btn-secondary" href="@Url.Page("/Knowledge/Edit", new { id = a.Id })">Edit</a>
+                                        <form method="post" asp-page="./KbIndex" asp-page-handler="DeleteAjax" class="d-inline js-kb-ajax-delete" data-article-id="@a.Id">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@a.Id" />
+                                            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                        </form>
+                                    </div>
+                                }
+                            </div>
+                        </article>
+                    }
+
+                    @if (articles.Count == 0)
+                    {
+                        <div class="kb-empty-state">
+                            <div class="kb-empty-icon">KB</div>
+                            <h4>No articles yet</h4>
+                            <p class="text-muted mb-0">This category is ready for documentation. Add the first article when you are ready.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (TempData["SqlDebug"] is string s && !string.IsNullOrWhiteSpace(s))
+{
+    <div class="mt-3 alert alert-secondary">
+        <h5>Captured SQL (debug)</h5>
+        <pre style="white-space:pre-wrap;max-height:400px;overflow:auto;">@s</pre>
+    </div>
+}
+
+@section Scripts{
+    <script>
+        (function(){
+            const h = location.hash.replace(/^#/, '');
+            if (h) {
+                const el = document.getElementById(h);
+                if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
+            }
+
+            const params = new URLSearchParams(location.search);
+            const created = params.get('createdId');
+            if (created) {
+                const item = document.getElementById('kb-item-' + created);
+                if (item) {
+                    item.classList.add('kb-item-highlight');
+                    setTimeout(() => item.classList.remove('kb-item-highlight'), 3000);
+                    item.scrollIntoView({behavior:'smooth', block:'start'});
+                }
+            }
+
+            document.addEventListener('submit', function (e) {
+                const form = e.target;
+                if (!form || !form.classList || !form.classList.contains('js-kb-ajax-delete')) return;
+                e.preventDefault();
+
+                const ok = confirm('Are you sure you want to delete this article?');
+                if (!ok) return;
+
+                const fd = new FormData(form);
+                fetch(form.action, {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: fd
+                }).then(r => r.json())
+                  .then(json => {
+                      if (!json || !json.success) {
+                          const msg = (json && json.message) ? json.message : 'Delete failed.';
+                          if (window.showToast) window.showToast(msg); else alert(msg);
+                          return;
+                      }
+                      if (window.showToast) window.showToast(json.message || 'Deleted.');
+                      const url = new URL(window.location.href);
+                      url.searchParams.set('t', String(Date.now()));
+                      window.location.replace(url.toString());
+                  }).catch(err => {
+                      console.error(err);
+                      if (window.showToast) window.showToast('Delete failed.'); else alert('Delete failed.');
+                  });
+            });
+        })();
+    </script>
+}

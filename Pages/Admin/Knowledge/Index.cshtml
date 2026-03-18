@@ -1,0 +1,223 @@
+@page
+@model PublicTicketSystem.Pages.Admin.Knowledge.IndexModel
+@using PublicTicketSystem.Models
+@{
+    ViewData["Title"] = "Knowledge Summary";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h1 class="mb-0">Summary</h1>
+    <div class="text-muted small"></div>
+</div>
+
+<form method="get" id="filterForm" class="mb-3">
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <div class="dropdown">
+            <select id="Category" class="form-select form-select-sm" style="width: 180px" asp-for="Category" asp-items="Model.CategoryOptions" onchange="this.form.submit()">
+                @if (string.IsNullOrEmpty(Model.Category))
+                {
+                    <option value="" selected>All categories</option>
+                }
+                else
+                {
+                    <option value="">All categories</option>
+                }
+
+            </select>
+        </div>
+
+        <div class="dropdown">
+            <select id="CreatedByUserId" class="form-select form-select-sm" style="width: 180px" asp-for="CreatedByUserId" asp-items="Model.CreatedByOptions" onchange="this.form.submit()">
+                <option value="">Created by</option>
+            </select>
+        </div>
+
+        <div class="dropdown">
+            <input id="CreatedFromUtc" class="form-control form-control-sm" style="width: 190px" type="datetime-local" name="CreatedFromUtc" value="@(Model.CreatedFromUtc.HasValue ? Model.CreatedFromUtc.Value.ToString("yyyy-MM-ddTHH:mm") : "")" onblur="this.form.submit()" />
+        </div>
+
+        <div class="dropdown">
+            <input id="CreatedToUtc" class="form-control form-control-sm" style="width: 190px" type="datetime-local" name="CreatedToUtc" value="@(Model.CreatedToUtc.HasValue ? Model.CreatedToUtc.Value.ToString("yyyy-MM-ddTHH:mm") : "")" onblur="this.form.submit()" />
+        </div>
+
+        <button class="btn btn-sm btn-primary" type="submit">Apply</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('Category').value='';document.getElementById('CreatedByUserId').value='';document.getElementById('CreatedFromUtc').value='';document.getElementById('CreatedToUtc').value=''; document.getElementById('filterForm').submit();">Reset</button>
+    </div>
+</form>
+
+@if (!string.IsNullOrEmpty(TempData["StatusMessage"] as string))
+{
+    <div class="alert alert-info">@TempData["StatusMessage"]</div>
+}
+
+@if (!string.IsNullOrEmpty(TempData["DeleteDebug"] as string))
+{
+    <div class="mt-2 alert alert-warning">
+        <h5>Delete diagnostics</h5>
+        <pre style="white-space:pre-wrap;">@TempData["DeleteDebug"]</pre>
+    </div>
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="fw-semibold">@Model.TotalCount total</div>
+                <div class="text-muted small">articles (filtered)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="fw-semibold">@Model.CreatedLast7DaysCount created</div>
+                <div class="text-muted small">in the last 7 days</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="fw-semibold">@Model.CategoryBreakdown.Count categories</div>
+                <div class="text-muted small">in current filter</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="fw-semibold">@Model.CreatorBreakdown.Count creators</div>
+                <div class="text-muted small">in current filter</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <div class="fw-semibold">Category breakdown</div>
+                <div class="text-muted small">Counts reflect the filters above</div>
+            </div>
+            <div class="card-body">
+                @if (Model.CategoryBreakdown.Count == 0)
+                {
+                    <div class="text-muted">No data</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Category</th>
+                                    <th class="text-end">Count</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var row in Model.CategoryBreakdown)
+                            {
+                                <tr>
+                                    <td>@row.Key</td>
+                                    <td class="text-end">@row.Count</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <div class="fw-semibold">Created by breakdown</div>
+                <div class="text-muted small">Counts reflect the filters above</div>
+            </div>
+            <div class="card-body">
+                @if (Model.CreatorBreakdown.Count == 0)
+                {
+                    <div class="text-muted">No data</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Created by</th>
+                                    <th class="text-end">Count</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var row in Model.CreatorBreakdown)
+                            {
+                                <tr>
+                                    <td>@row.Key</td>
+                                    <td class="text-end">@row.Count</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<h2 class="h4">Articles</h2>
+
+<form method="post" class="mb-3" onsubmit="return confirm('Remove the "Summary" category label from all matching articles? This will move them to Uncategorized.');">
+    <input type="hidden" name="category" value="Summary" />
+    <button type="submit" formaction="?handler=DeleteCategory" class="btn btn-sm btn-warning">Remove "Summary" category</button>
+    @Html.AntiForgeryToken()
+</form>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Id</th>
+            <th>Title</th>
+            <th>Category</th>
+            <th>Created At (UTC)</th>
+            <th>Created By</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach(var a in Model.Articles)
+    {
+        <tr>
+            <td>@a.Id</td>
+            <td>
+                <a class="text-decoration-none" asp-page="/Knowledge/Details" asp-route-id="@a.Id">@a.Title</a>
+            </td>
+            <td>@(string.IsNullOrEmpty(a.Category) ? "Uncategorized" : a.Category)</td>
+            <td>@a.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+            <td>@Model.GetUserDisplayName(a.CreatedByUserId)</td>
+            <td>
+                <a class="btn btn-sm btn-secondary edit-link" href="@Url.Page("/Knowledge/Edit", new { id = a.Id })" title="Edit article @a.Id" aria-label="Edit article @a.Id">
+                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                    <span>Edit</span>
+                </a>
+                @if (User.IsInRole("Admin") || User.IsInRole("Developer") || User.IsInRole("IT"))
+                    {
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@a.Id" style="display:inline"
+                          onsubmit="return confirm('@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode($"Delete article {a.Title}?"))');">
+                        <input type="hidden" name="Category" value="@Model.Category" />
+                        <input type="hidden" name="CreatedByUserId" value="@Model.CreatedByUserId" />
+                        <input type="hidden" name="CreatedFromUtc" value="@(Model.CreatedFromUtc.HasValue ? Model.CreatedFromUtc.Value.ToString("o") : "")" />
+                        <input type="hidden" name="CreatedToUtc" value="@(Model.CreatedToUtc.HasValue ? Model.CreatedToUtc.Value.ToString("o") : "")" />
+                        <input type="hidden" name="id" value="@a.Id" />
+                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                        @Html.AntiForgeryToken()
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

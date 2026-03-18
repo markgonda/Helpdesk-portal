@@ -1,0 +1,180 @@
+@page "{id:int}"
+@model PublicTicketSystem.Pages.Tickets.DetailsModel
+@using PublicTicketSystem.Models
+@{
+    ViewData["Title"] = "Ticket Details";
+}
+
+@if (Model.Ticket == null)
+{
+    <div class="alert alert-warning">Ticket not found.</div>
+    <a class="btn btn-outline-secondary" asp-page="/Tickets/Index">Back</a>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">#@Model.DisplayTicketId - @Model.Ticket.Title</h2>
+        <div class="d-flex gap-2">
+            @if (User?.IsInRole("Admin") == true)
+            {
+                <form method="post" asp-page-handler="Delete" asp-route-id="@Model.Ticket.Id" onsubmit="return confirm('Delete this ticket? This cannot be undone.');">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-danger">Delete</button>
+                </form>
+            }
+            <a class="btn btn-outline-secondary" asp-page="/Tickets/Index">Back</a>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <form method="post" asp-page-handler="Save" asp-route-id="@Model.Ticket.Id">
+                @Html.AntiForgeryToken()
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label" for="ticketTitle">Title</label>
+                        <input id="ticketTitle" class="form-control" asp-for="Input.Title" />
+                        <span class="text-danger" asp-validation-for="Input.Title"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label" for="ticketPriority">Priority</label>
+                        <select id="ticketPriority" class="form-select" asp-for="Input.Priority" asp-items="Model.PriorityOptions"></select>
+                        <span class="text-danger" asp-validation-for="Input.Priority"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label" for="ticketStatus">Status</label>
+                        <select id="ticketStatus" class="form-select" asp-for="Input.Status" asp-items="Model.StatusOptions"></select>
+                        <span class="text-danger" asp-validation-for="Input.Status"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Created</label>
+                        <input class="form-control" value="@Model.Ticket.CreatedAt.ToLocalTime().ToString("g")" disabled />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Created by</label>
+                        <input class="form-control" value="@(Model.CreatedByDisplay)" disabled />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label" for="ticketAssignee">Assignee</label>
+                        <select id="ticketAssignee" class="form-select" asp-for="Input.AssignedToUserId" asp-items="Model.AssignedUserOptions"></select>
+                        <span class="text-danger" asp-validation-for="Input.AssignedToUserId"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label" for="ticketDesc">Description</label>
+                        <textarea id="ticketDesc" class="form-control" rows="6" asp-for="Input.Description"></textarea>
+                        <span class="text-danger" asp-validation-for="Input.Description"></span>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mt-3">
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+
+                    <button type="submit"
+                            class="btn btn-success"
+                            formaction="@Url.Page("/Tickets/Details", new { id = Model.Ticket.Id, handler = "Resolve" })">
+                        Save &amp; Resolve
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="mb-0">Attachments</h4>
+                <span class="text-muted small">Upload screenshots, logs, exports, or supporting files.</span>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" asp-page-handler="Upload" asp-route-id="@Model.Ticket.Id" class="mb-4">
+                @Html.AntiForgeryToken()
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-9">
+                        <label class="form-label" for="ticketFiles">Add files</label>
+                        <input id="ticketFiles" class="form-control" asp-for="UploadFiles" type="file" multiple />
+                        <span class="text-danger" asp-validation-for="UploadFiles"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-primary w-100">Upload</button>
+                    </div>
+                </div>
+            </form>
+
+            @if (Model.Attachments.Count == 0)
+            {
+                <div class="text-muted">No attachments yet.</div>
+            }
+            else
+            {
+                <div class="list-group">
+                    @foreach (var file in Model.Attachments)
+                    {
+                        <div class="list-group-item d-flex justify-content-between align-items-center gap-3 flex-wrap">
+                            <div>
+                                <div class="fw-semibold">@file.FileName</div>
+                                <div class="text-muted small">Uploaded @file.UploadedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt") by @Model.FormatAttachmentUser(file)</div>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a class="btn btn-sm btn-outline-primary" asp-page="/Tickets/Details" asp-page-handler="Attachment" asp-route-id="@Model.Ticket.Id" asp-route-attachmentId="@file.Id">Download</a>
+                                <form method="post" asp-page-handler="DeleteAttachment" asp-route-id="@Model.Ticket.Id" asp-route-attachmentId="@file.Id" onsubmit="return confirm('Remove this attachment?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <h4 class="mb-3">Ticket Comments</h4>
+
+            <form method="post" asp-page-handler="Comment" asp-route-id="@Model.Ticket.Id" class="mb-4">
+                @Html.AntiForgeryToken()
+                <div class="mb-2">
+                    <label class="form-label" for="ticketComment">Add comment</label>
+                    <textarea id="ticketComment" class="form-control" rows="4" asp-for="NewComment.Content" placeholder="Add notes about what you changed, checked, or need the next person to know."></textarea>
+                    <span class="text-danger" asp-validation-for="NewComment.Content"></span>
+                </div>
+                <button type="submit" class="btn btn-primary">Post Comment</button>
+            </form>
+
+            @if (Model.Comments.Count == 0)
+            {
+                <div class="text-muted">No comments yet.</div>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-3">
+                    @foreach (var comment in Model.Comments)
+                    {
+                        <div class="border rounded-3 p-3">
+                            <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+                                <div>
+                                    <div class="fw-semibold">@Model.FormatCommentUser(comment)</div>
+                                    <div class="text-muted small">@comment.CreatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</div>
+                                </div>
+                            </div>
+                            <div style="white-space:pre-wrap;">@comment.Content</div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

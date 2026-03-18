@@ -1,0 +1,25 @@
+@page "{slug}"
+@model PublicTicketSystem.Pages.Reports.ViewModel
+@{
+    ViewData["Title"] = "Report";
+}
+
+<div class="container-fluid">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div>
+            <a class="text-decoration-none" asp-page="/Reports/Index">← Back to Reports</a>
+            <h1 class="h3 mb-0 mt-2">@Model.Title</h1>
+        </div>
+    </div>
+
+    <div class="alert alert-info">
+        This report page is ready to be wired to real data.
+        Right now it exists so the report cards are clickable and navigate correctly.
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <p class="mb-0 text-muted">Report key: <strong>@Model.Slug</strong></p>
+        </div>
+    </div>
+</div>

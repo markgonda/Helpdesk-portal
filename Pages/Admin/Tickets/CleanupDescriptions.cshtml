@@ -1,0 +1,22 @@
+@page
+@model PublicTicketSystem.Pages.Admin.Tickets.CleanupDescriptionsModel
+@using Microsoft.AspNetCore.Authorization
+@{
+    ViewData["Title"] = "Clean ticket descriptions";
+}
+
+<h1>Clean ticket descriptions</h1>
+
+<p>This admin tool removes a single outer <code>&lt;p&gt;...&lt;/p&gt;</code> wrapper from ticket descriptions in the database.</p>
+
+@if (TempData["StatusMessage"] != null)
+{
+    <div class="alert alert-info">@TempData["StatusMessage"]</div>
+}
+
+<div>
+    <p>Tickets matching the pattern: @Model.MatchingCount</p>
+    <form method="post">
+        <button type="submit" class="btn btn-danger">Run cleanup</button>
+    </form>
+</div>

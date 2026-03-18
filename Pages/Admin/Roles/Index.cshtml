@@ -1,0 +1,63 @@
+@page
+@model PublicTicketSystem.Pages.Admin.Roles.IndexModel
+@{
+    ViewData["Title"] = "Manage Roles";
+}
+
+<h2>Manage Roles</h2>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>User</th>
+            <th>Roles</th>
+            <th>Assign</th>
+            <th>Remove</th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var u in Model.Users)
+    {
+        <tr>
+            <td>
+                <div>@(u.FullName ?? u.Email)</div>
+                <small class="text-muted">@u.Email</small>
+            </td>
+            <td>
+                @if (u.Roles?.Count > 0)
+                {
+                    <span>@string.Join(", ", u.Roles)</span>
+                }
+                else
+                {
+                    <span class="text-muted">none</span>
+                }
+            </td>
+            <td>
+                <form method="post" asp-page-handler="Assign" class="d-flex gap-2">
+                    <input type="hidden" name="userId" value="@u.Id" />
+                    <select class="form-select form-select-sm" name="role">
+                        @foreach (var r in Model.AllRoles)
+                        {
+                            <option value="@r">@r</option>
+                        }
+                    </select>
+                    <button class="btn btn-sm btn-primary" type="submit">Assign</button>
+                </form>
+            </td>
+            <td>
+                <form method="post" asp-page-handler="Remove" class="d-flex gap-2">
+                    <input type="hidden" name="userId" value="@u.Id" />
+                    <select class="form-select form-select-sm" name="role">
+                        @foreach (var r in Model.AllRoles)
+                        {
+                            <option value="@r">@r</option>
+                        }
+                    </select>
+                    <button class="btn btn-sm btn-outline-danger" type="submit">Remove</button>
+                </form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

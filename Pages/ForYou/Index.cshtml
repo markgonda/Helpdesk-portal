@@ -1,0 +1,330 @@
+@page
+@model PublicTicketSystem.Pages.ForYou.IndexModel
+@{
+    ViewData["Title"] = "For you";
+    var totalWorked = Model.Today.Count + Model.Older.Count;
+    var assignedCount = Model.AssignedToMe.Count;
+    var viewedCount = Model.Viewed.Count;
+    var starredCount = Model.Starred.Count;
+    var boardCount = Model.Boards.Count;
+    string ActiveTabClass(string tab) => Model.ActiveTab == tab ? "show active" : "";
+    string ActiveNavClass(string tab) => Model.ActiveTab == tab ? "active" : "";
+}
+
+<div class="container-fluid for-you">
+    <section class="for-you-hero mb-4">
+        <div class="for-you-hero-copy">
+            <div class="for-you-eyebrow">INTERNAL WORKSPACE</div>
+            <h1 class="for-you-title">For you</h1>
+            <p class="for-you-subtitle">Track the tickets you created, recently viewed, assigned work, starred tickets, and project boards in one cleaner dashboard.</p>
+        </div>
+        <div class="for-you-hero-stats">
+            <div class="for-you-stat-card">
+                <div class="for-you-stat-value">@totalWorked</div>
+                <div class="for-you-stat-label">Worked on</div>
+            </div>
+            <div class="for-you-stat-card">
+                <div class="for-you-stat-value">@viewedCount</div>
+                <div class="for-you-stat-label">Viewed</div>
+            </div>
+            <div class="for-you-stat-card">
+                <div class="for-you-stat-value">@starredCount</div>
+                <div class="for-you-stat-label">Starred</div>
+            </div>
+            <div class="for-you-stat-card for-you-stat-card-accent">
+                <div class="for-you-stat-value">@assignedCount</div>
+                <div class="for-you-stat-label">Assigned to me</div>
+            </div>
+        </div>
+    </section>
+
+    <ul class="nav nav-tabs for-you-tabs mb-0" role="tablist">
+        <li class="nav-item" role="presentation"><button class="nav-link @ActiveNavClass("workedon")" id="workedon-tab" data-bs-toggle="tab" data-bs-target="#workedon" type="button" role="tab">Worked on</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link @ActiveNavClass("viewed")" id="viewed-tab" data-bs-toggle="tab" data-bs-target="#viewed" type="button" role="tab">Viewed</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link @ActiveNavClass("assigned")" id="assigned-tab" data-bs-toggle="tab" data-bs-target="#assigned" type="button" role="tab">Assigned to me <span class="badge bg-secondary">@assignedCount</span></button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link @ActiveNavClass("starred")" id="starred-tab" data-bs-toggle="tab" data-bs-target="#starred" type="button" role="tab">Starred <span class="badge bg-secondary">@starredCount</span></button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link @ActiveNavClass("boards")" id="boards-tab" data-bs-toggle="tab" data-bs-target="#boards" type="button" role="tab">Boards <span class="badge bg-secondary">@boardCount</span></button></li>
+    </ul>
+
+    <div class="tab-content for-you-shell">
+        <div class="tab-pane fade @ActiveTabClass("workedon")" id="workedon" role="tabpanel" aria-labelledby="workedon-tab">
+            @if (!User.Identity?.IsAuthenticated ?? true)
+            {
+                <div class="alert alert-info mb-0">Please sign in to see your work.</div>
+            }
+            else if (Model.Today.Any() || Model.Older.Any())
+            {
+                <div class="for-you-section">
+                    @if (Model.Today.Any())
+                    {
+                        <div class="for-you-section-header">
+                            <div>
+                                <div class="for-you-section-eyebrow">TODAY</div>
+                                <h2 class="for-you-section-title">Recent work</h2>
+                            </div>
+                            <div class="for-you-section-meta">@Model.Today.Count ticket@(Model.Today.Count == 1 ? "" : "s")</div>
+                        </div>
+                        <div class="for-you-card-list mb-4">
+                            @foreach (var t in Model.Today)
+                            {
+                                <div class="for-you-card">
+                                    <div class="for-you-card-main">
+                                        <div class="for-you-card-title-row">
+                                            <div class="for-you-card-title d-flex align-items-center gap-2">@t.Title @if (t.IsStarred) { <span class="for-you-star-indicator" title="Starred">★</span> }</div>
+                                            <span class="for-you-status-badge @Model.GetStatusBadgeClass(t.Status)">@Model.GetStatusLabel(t.Status)</span>
+                                        </div>
+                                        <div class="for-you-card-meta">@t.DisplayMeta</div>
+                                    </div>
+                                    <div class="for-you-card-actions">
+                                        <a class="btn btn-sm btn-outline-primary" asp-page="/Tickets/Details" asp-route-id="@t.Id">Open</a>
+                                        <form method="post" asp-page-handler="ToggleStar" asp-route-ticketId="@t.Id" asp-route-tab="workedon">
+                                            <button type="submit" class="btn btn-sm @(t.IsStarred ? "btn-warning" : "btn-outline-light")">@(t.IsStarred ? "Unstar" : "Star")</button>
+                                        </form>
+                                    </div>
+                                    <div class="for-you-card-side">
+                                        <div class="for-you-side-label">@t.RightBadge</div>
+                                        <div class="for-you-side-date">@t.CreatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    @if (Model.Older.Any())
+                    {
+                        <div class="for-you-section-header">
+                            <div>
+                                <div class="for-you-section-eyebrow">EARLIER</div>
+                                <h2 class="for-you-section-title">Older work</h2>
+                            </div>
+                            <div class="for-you-section-meta">@Model.Older.Count ticket@(Model.Older.Count == 1 ? "" : "s")</div>
+                        </div>
+                        <div class="for-you-card-list">
+                            @foreach (var t in Model.Older)
+                            {
+                                <div class="for-you-card">
+                                    <div class="for-you-card-main">
+                                        <div class="for-you-card-title-row">
+                                            <div class="for-you-card-title d-flex align-items-center gap-2">@t.Title @if (t.IsStarred) { <span class="for-you-star-indicator" title="Starred">★</span> }</div>
+                                            <span class="for-you-status-badge @Model.GetStatusBadgeClass(t.Status)">@Model.GetStatusLabel(t.Status)</span>
+                                        </div>
+                                        <div class="for-you-card-meta">@t.DisplayMeta</div>
+                                    </div>
+                                    <div class="for-you-card-actions">
+                                        <a class="btn btn-sm btn-outline-primary" asp-page="/Tickets/Details" asp-route-id="@t.Id">Open</a>
+                                        <form method="post" asp-page-handler="ToggleStar" asp-route-ticketId="@t.Id" asp-route-tab="workedon">
+                                            <button type="submit" class="btn btn-sm @(t.IsStarred ? "btn-warning" : "btn-outline-light")">@(t.IsStarred ? "Unstar" : "Star")</button>
+                                        </form>
+                                    </div>
+                                    <div class="for-you-card-side">
+                                        <div class="for-you-side-label">@t.RightBadge</div>
+                                        <div class="for-you-side-date">@t.CreatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="for-you-empty-state">
+                    <div class="for-you-empty-title">No worked-on tickets yet</div>
+                    <div class="for-you-empty-copy">Tickets you create will show up here so you can reopen them quickly.</div>
+                </div>
+            }
+        </div>
+
+        <div class="tab-pane fade @ActiveTabClass("viewed")" id="viewed" role="tabpanel" aria-labelledby="viewed-tab">
+            @if (!User.Identity?.IsAuthenticated ?? true)
+            {
+                <div class="alert alert-info mb-0">Please sign in to see your viewed items.</div>
+            }
+            else if (Model.Viewed.Any())
+            {
+                <div class="for-you-section-header">
+                    <div>
+                        <div class="for-you-section-eyebrow">RECENT HISTORY</div>
+                        <h2 class="for-you-section-title">Viewed items</h2>
+                    </div>
+                    <div class="for-you-section-meta">@viewedCount item@(viewedCount == 1 ? "" : "s")</div>
+                </div>
+                <div class="for-you-card-list">
+                    @foreach (var v in Model.Viewed)
+                    {
+                        if (v.Kind == "Ticket")
+                        {
+                            <div class="for-you-card">
+                                <div class="for-you-card-main">
+                                    <div class="for-you-card-title-row">
+                                        <div class="for-you-card-title d-flex align-items-center gap-2">@v.Title @if (v.IsStarred) { <span class="for-you-star-indicator" title="Starred">★</span> }</div>
+                                        <span class="for-you-kind-badge">Ticket</span>
+                                    </div>
+                                    <div class="for-you-card-meta">@(string.IsNullOrWhiteSpace(v.Category) ? "Viewed item" : $"Viewed item • {v.Category}")</div>
+                                </div>
+                                <div class="for-you-card-actions">
+                                    <a class="btn btn-sm btn-outline-primary" asp-page="/Tickets/Details" asp-route-id="@v.EntityId">Open</a>
+                                    <form method="post" asp-page-handler="ToggleStar" asp-route-ticketId="@v.EntityId" asp-route-tab="viewed">
+                                        <button type="submit" class="btn btn-sm @(v.IsStarred ? "btn-warning" : "btn-outline-light")">@(v.IsStarred ? "Unstar" : "Star")</button>
+                                    </form>
+                                </div>
+                                <div class="for-you-card-side">
+                                    <div class="for-you-side-label">@Model.FormatViewedAgo(v.ViewedAt)</div>
+                                    <div class="for-you-side-date">@v.ViewedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</div>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <a class="for-you-card for-you-card-link" asp-page="/Knowledge/Details" asp-route-id="@v.EntityId">
+                                <div class="for-you-card-main">
+                                    <div class="for-you-card-title-row">
+                                        <div class="for-you-card-title">@v.Title</div>
+                                        <span class="for-you-kind-badge for-you-kind-badge-knowledge">Knowledge</span>
+                                    </div>
+                                    <div class="for-you-card-meta">@(string.IsNullOrWhiteSpace(v.Category) ? "Viewed article" : $"Viewed article • {v.Category}")</div>
+                                </div>
+                                <div class="for-you-card-side">
+                                    <div class="for-you-side-label">@Model.FormatViewedAgo(v.ViewedAt)</div>
+                                    <div class="for-you-side-date">@v.ViewedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</div>
+                                </div>
+                            </a>
+                        }
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="for-you-empty-state">
+                    <div class="for-you-empty-title">Nothing viewed yet</div>
+                    <div class="for-you-empty-copy">When you open tickets or knowledge articles, they will appear here.</div>
+                </div>
+            }
+        </div>
+
+        <div class="tab-pane fade @ActiveTabClass("assigned")" id="assigned" role="tabpanel" aria-labelledby="assigned-tab">
+            @if (Model.AssignedToMe.Any())
+            {
+                <div class="for-you-section-header">
+                    <div>
+                        <div class="for-you-section-eyebrow">ACTIVE WORK</div>
+                        <h2 class="for-you-section-title">Assigned to me</h2>
+                    </div>
+                    <div class="for-you-section-meta">@assignedCount open ticket@(assignedCount == 1 ? "" : "s")</div>
+                </div>
+                <div class="for-you-card-list">
+                    @foreach (var t in Model.AssignedToMe)
+                    {
+                        <div class="for-you-card">
+                            <div class="for-you-card-main">
+                                <div class="for-you-card-title-row">
+                                    <div class="for-you-card-title d-flex align-items-center gap-2">@t.Title @if (t.IsStarred) { <span class="for-you-star-indicator" title="Starred">★</span> }</div>
+                                    <span class="for-you-status-badge @Model.GetStatusBadgeClass(t.Status)">@Model.GetStatusLabel(t.Status)</span>
+                                </div>
+                                <div class="for-you-card-meta">@(!string.IsNullOrWhiteSpace(t.AssigneeUserName) ? $"Assigned to: {t.AssigneeUserName}" : "Assigned ticket")</div>
+                            </div>
+                            <div class="for-you-card-actions">
+                                <a class="btn btn-sm btn-outline-primary" asp-page="/Tickets/Details" asp-route-id="@t.Id">Open</a>
+                                <form method="post" asp-page-handler="ToggleStar" asp-route-ticketId="@t.Id" asp-route-tab="assigned">
+                                    <button type="submit" class="btn btn-sm @(t.IsStarred ? "btn-warning" : "btn-outline-light")">@(t.IsStarred ? "Unstar" : "Star")</button>
+                                </form>
+                            </div>
+                            <div class="for-you-card-side">
+                                <div class="for-you-side-label">Created</div>
+                                <div class="for-you-side-date">@t.CreatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="for-you-empty-state">
+                    <div class="for-you-empty-title">No assigned tickets</div>
+                    <div class="for-you-empty-copy">Tickets assigned to you and not yet resolved will appear here.</div>
+                </div>
+            }
+        </div>
+
+        <div class="tab-pane fade @ActiveTabClass("starred")" id="starred" role="tabpanel" aria-labelledby="starred-tab">
+            @if (Model.Starred.Any())
+            {
+                <div class="for-you-section-header">
+                    <div>
+                        <div class="for-you-section-eyebrow">SAVED FOR LATER</div>
+                        <h2 class="for-you-section-title">Starred tickets</h2>
+                    </div>
+                    <div class="for-you-section-meta">@starredCount saved ticket@(starredCount == 1 ? "" : "s")</div>
+                </div>
+                <div class="for-you-card-list">
+                    @foreach (var t in Model.Starred)
+                    {
+                        <div class="for-you-card">
+                            <div class="for-you-card-main">
+                                <div class="for-you-card-title-row">
+                                    <div class="for-you-card-title d-flex align-items-center gap-2">@t.Title <span class="for-you-star-indicator" title="Starred">★</span></div>
+                                    <span class="for-you-status-badge @Model.GetStatusBadgeClass(t.Status)">@Model.GetStatusLabel(t.Status)</span>
+                                </div>
+                                <div class="for-you-card-meta">@(string.IsNullOrWhiteSpace(t.ProjectName) ? "Saved ticket" : $"Saved ticket • {t.ProjectName}")</div>
+                            </div>
+                            <div class="for-you-card-actions">
+                                <a class="btn btn-sm btn-outline-primary" asp-page="/Tickets/Details" asp-route-id="@t.Id">Open</a>
+                                <form method="post" asp-page-handler="ToggleStar" asp-route-ticketId="@t.Id" asp-route-tab="starred">
+                                    <button type="submit" class="btn btn-sm btn-warning">Unstar</button>
+                                </form>
+                            </div>
+                            <div class="for-you-card-side">
+                                <div class="for-you-side-label">Saved</div>
+                                <div class="for-you-side-date">@t.CreatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="for-you-empty-state">
+                    <div class="for-you-empty-title">No starred tickets yet</div>
+                    <div class="for-you-empty-copy">Use the Star button on any ticket card here to save it for quick access.</div>
+                </div>
+            }
+        </div>
+
+        <div class="tab-pane fade @ActiveTabClass("boards")" id="boards" role="tabpanel" aria-labelledby="boards-tab">
+            @if (Model.Boards.Any())
+            {
+                <div class="for-you-section-header">
+                    <div>
+                        <div class="for-you-section-eyebrow">TEAM QUEUES</div>
+                        <h2 class="for-you-section-title">Boards</h2>
+                    </div>
+                    <div class="for-you-section-meta">@boardCount board@(boardCount == 1 ? "" : "s")</div>
+                </div>
+                <div class="for-you-board-grid">
+                    @foreach (var board in Model.Boards)
+                    {
+                        <a class="for-you-board-card" asp-controller="Projects" asp-action="Board" asp-route-id="@board.ProjectId">
+                            <div class="for-you-board-title-row">
+                                <h3 class="for-you-board-title">@board.Name</h3>
+                                <span class="for-you-kind-badge">@board.TotalTickets ticket@(board.TotalTickets == 1 ? "" : "s")</span>
+                            </div>
+                            <div class="for-you-board-copy">@(string.IsNullOrWhiteSpace(board.Description) ? "Open this board to manage the project queue." : board.Description)</div>
+                            <div class="for-you-board-stats">
+                                <div><span>@board.NewTickets</span><small>New</small></div>
+                                <div><span>@board.InProgressTickets</span><small>In Progress</small></div>
+                                <div><span>@board.ResolvedTickets</span><small>Resolved</small></div>
+                            </div>
+                        </a>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="for-you-empty-state">
+                    <div class="for-you-empty-title">No boards available yet</div>
+                    <div class="for-you-empty-copy">Create projects with tickets to populate this tab with working boards.</div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

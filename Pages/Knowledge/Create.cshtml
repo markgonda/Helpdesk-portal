@@ -1,0 +1,178 @@
+@page
+@model PublicTicketSystem.Pages.Knowledge.CreateModel
+@{
+    ViewData["Title"] = "Create Knowledge Article";
+}
+
+<h1 class="mb-4">Create Knowledge Article</h1>
+
+<form method="post">
+    <div class="mb-3">
+        <label asp-for="Input.Title" class="form-label">Title</label>
+        <input asp-for="Input.Title" class="form-control" />
+        <span asp-validation-for="Input.Title" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Input.Description" class="form-label">Description</label>
+
+        <div class="btn-toolbar mb-2" role="toolbar" aria-label="Description formatting">
+            <div class="btn-group btn-group-sm me-2" role="group" aria-label="Text style">
+                <button type="button" class="btn btn-outline-secondary" data-editor-cmd="bold"><strong>B</strong></button>
+                <button type="button" class="btn btn-outline-secondary" data-editor-cmd="italic"><em>I</em></button>
+                <button type="button" class="btn btn-outline-secondary" data-editor-cmd="underline"><u>U</u></button>
+            </div>
+            <div class="btn-group btn-group-sm me-2" role="group" aria-label="Lists">
+                <button type="button" class="btn btn-outline-secondary" data-editor-cmd="insertUnorderedList">• List</button>
+                <button type="button" class="btn btn-outline-secondary" data-editor-cmd="insertOrderedList">1. List</button>
+            </div>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Links">
+                <button type="button" class="btn btn-outline-secondary" id="kb-link-btn">Link</button>
+                <button type="button" class="btn btn-outline-secondary" data-editor-cmd="removeFormat">Clear</button>
+            </div>
+        </div>
+
+        <div id="kb-desc-editor" class="form-control" contenteditable="true" style="min-height: 220px;"></div>
+        <input asp-for="Input.Description" type="hidden" id="kb-desc-hidden" name="Input.Description" />
+        <span asp-validation-for="Input.Description" class="text-danger"></span>
+
+        <div class="form-text">Use the toolbar to format text before typing.</div>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Input.Category" class="form-label">Category (optional)</label>
+        <input asp-for="Input.Category" class="form-control" placeholder="e.g. Document Control" />
+        <span asp-validation-for="Input.Category" class="text-danger"></span>
+        <div class="form-text">Provide a category to organize the article. If left blank the article will be Uncategorized.</div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save</button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const editor = document.getElementById('kb-desc-editor');
+            const hidden = document.getElementById('kb-desc-hidden');
+
+            function syncToHidden() {
+                if (!hidden || !editor) return;
+                hidden.value = editor.innerHTML;
+            }
+
+            function wrapSelectionWith(tagName) {
+                const sel = window.getSelection();
+                if (!sel || sel.rangeCount === 0) return;
+                const range = sel.getRangeAt(0);
+                if (range.collapsed) return;
+
+                // Extract selection contents and wrap with the requested tag
+                const contents = range.extractContents();
+                const wrapper = document.createElement(tagName);
+                wrapper.appendChild(contents);
+                range.insertNode(wrapper);
+
+                // Move caret to after the inserted node
+                sel.removeAllRanges();
+                const newRange = document.createRange();
+                newRange.selectNodeContents(wrapper);
+                sel.addRange(newRange);
+            }
+
+            function wrapSelectionList(listTag) {
+                const sel = window.getSelection();
+                if (!sel || sel.rangeCount === 0) return;
+                const range = sel.getRangeAt(0);
+                if (range.collapsed) return;
+
+                const contents = range.extractContents();
+                const li = document.createElement('li');
+                // If the extracted contents contains block nodes, keep them inside the li
+                li.appendChild(contents);
+                const list = document.createElement(listTag);
+                list.appendChild(li);
+                range.insertNode(list);
+
+                sel.removeAllRanges();
+                const newRange = document.createRange();
+                newRange.selectNodeContents(li);
+                sel.addRange(newRange);
+            }
+
+            function removeFormatSelection() {
+                const sel = window.getSelection();
+                if (!sel || sel.rangeCount === 0) return;
+                const range = sel.getRangeAt(0);
+                if (range.collapsed) return;
+
+                // Replace selection with plain text to remove formatting
+                const text = sel.toString();
+                range.deleteContents();
+                range.insertNode(document.createTextNode(text));
+
+                sel.removeAllRanges();
+                const newRange = document.createRange();
+                newRange.setStart(range.startContainer, range.startOffset);
+                newRange.collapse(true);
+                sel.addRange(newRange);
+            }
+
+            const commandHandlers = {
+                'bold': () => wrapSelectionWith('strong'),
+                'italic': () => wrapSelectionWith('em'),
+                'underline': () => wrapSelectionWith('u'),
+                'insertUnorderedList': () => wrapSelectionList('ul'),
+                'insertOrderedList': () => wrapSelectionList('ol'),
+                'removeFormat': () => removeFormatSelection()
+            };
+
+            document.querySelectorAll('[data-editor-cmd]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const cmd = btn.getAttribute('data-editor-cmd');
+                    if (cmd && commandHandlers[cmd]) commandHandlers[cmd]();
+                    editor.focus();
+                    syncToHidden();
+                });
+            });
+
+            function createLinkFromSelection(url) {
+                const sel = window.getSelection();
+                if (!sel || sel.rangeCount === 0) return;
+                const range = sel.getRangeAt(0);
+                if (range.collapsed) return; // nothing selected
+
+                const anchor = document.createElement('a');
+                anchor.setAttribute('href', url);
+                try {
+                    const contents = range.extractContents();
+                    anchor.appendChild(contents);
+                    range.insertNode(anchor);
+                } catch (e) {
+                    // ignore
+                }
+            }
+
+            document.getElementById('kb-link-btn').addEventListener('click', () => {
+                const url = prompt('Enter URL');
+                if (!url) return;
+                createLinkFromSelection(url);
+                editor.focus();
+                syncToHidden();
+            });
+
+            editor.addEventListener('input', syncToHidden);
+            editor.addEventListener('blur', syncToHidden);
+
+            // Ensure hidden is synchronized right before form submit
+            const form = document.querySelector('form');
+            if (form) form.addEventListener('submit', syncToHidden);
+
+            // Also sync on page unload in case navigation happens
+            window.addEventListener('beforeunload', syncToHidden);
+
+            // Ensure hidden has initial value
+            syncToHidden();
+        })();
+    </script>
+}

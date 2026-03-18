@@ -1,0 +1,45 @@
+@page
+@model PublicTicketSystem.Pages.Admin.Knowledge.ManageModel
+@using PublicTicketSystem.Models
+@{
+    ViewData["Title"] = "Manage Knowledge Articles";
+}
+
+<h1>Manage Knowledge Articles (Admin)</h1>
+
+@if (!string.IsNullOrEmpty(TempData["StatusMessage"] as string)) {
+    <div class="alert alert-info">@TempData["StatusMessage"]</div>
+}
+
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Title</th>
+                <th>Category</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var a in Model.Articles) {
+            <tr>
+                <td>@a.Id</td>
+                <td>@a.Title</td>
+                <td>
+                    <form method="post" class="d-flex gap-2 align-items-center" style="max-width:420px;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@a.Id" />
+                        <input name="category" class="form-control form-control-sm" value="@(a.Category ?? "")" />
+                        <button type="submit" formaction="?handler=UpdateCategory" class="btn btn-sm btn-primary">Save</button>
+                    </form>
+                </td>
+                <td>
+                    <a class="btn btn-sm btn-outline-secondary" href="@Url.Page("/Knowledge/Details", new { id = a.Id })">View</a>
+                    <a class="btn btn-sm btn-secondary" href="@Url.Page("/Knowledge/Edit", new { id = a.Id })">Edit</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

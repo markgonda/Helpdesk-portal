@@ -1,0 +1,49 @@
+@page
+@using System.Security.Claims
+@model PublicTicketSystem.Pages.Knowledge.CleanupModel
+@{
+    ViewData["Title"] = "Knowledge Cleanup";
+}
+
+<h1>Knowledge Cleanup (Admin)</h1>
+
+@if (!string.IsNullOrEmpty(Model.StatusMessage)) {
+    <div class="alert alert-info">@Model.StatusMessage</div>
+}
+
+@if (Model.Counts == null || !Model.Counts.Any()) {
+    <p>No categories found.</p>
+} else {
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Category</th>
+                <th>Articles</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var kv in Model.Counts.OrderBy(k => k.Key)) {
+                <tr>
+                    <td>@kv.Key</td>
+                    <td>@kv.Value</td>
+                    <td>
+                        <div class="d-flex gap-2">
+                            <form method="post" asp-page-handler="Delete" data-category="@kv.Key" onsubmit="return confirm('Delete all articles in category ' + this.dataset.category + '?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="category" value="@kv.Key" />
+                                <button type="submit" class="btn btn-sm btn-danger">Delete all</button>
+                            </form>
+
+                            <form method="post" asp-page-handler="RemoveDuplicates" data-category="@kv.Key" onsubmit="return confirm('Remove duplicate titles in category ' + this.dataset.category + ' ? (keeps newest)');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="category" value="@kv.Key" />
+                                <button type="submit" class="btn btn-sm btn-warning">Remove duplicates</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

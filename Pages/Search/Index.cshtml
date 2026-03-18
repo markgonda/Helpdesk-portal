@@ -1,0 +1,87 @@
+@page
+@model PublicTicketSystem.Pages.Search.IndexModel
+@{
+    ViewData["Title"] = "Search";
+}
+
+<h1 class="mb-3">Search</h1>
+
+<form method="get" class="mb-4">
+    <div class="input-group">
+        <input class="form-control" type="search" name="q" value="@Model.Query" placeholder="Search tickets and knowledge base…" />
+        <button class="btn btn-primary" type="submit">Search</button>
+    </div>
+    <div class="form-text">Try a ticket number (e.g. <code>123</code>) or keywords.</div>
+</form>
+
+@if (string.IsNullOrWhiteSpace(Model.Query))
+{
+    <div class="alert alert-info">Type a search term above.</div>
+}
+else
+{
+    <div class="mb-4">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <span class="badge text-bg-secondary">Tickets: @Model.Tickets.Count</span>
+            <span class="badge text-bg-secondary">Articles: @Model.Articles.Count</span>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-12 col-lg-6">
+            <h3 class="h5">Tickets</h3>
+            @if (Model.Tickets.Count == 0)
+            {
+                <div class="text-muted">No tickets matched.</div>
+            }
+            else
+            {
+                <div class="list-group">
+                    @foreach (var t in Model.Tickets)
+                    {
+                        <a class="list-group-item list-group-item-action" href="/Tickets/Details/@t.Id">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="fw-semibold">#@t.Id — @t.Title</div>
+                                    @if (!string.IsNullOrWhiteSpace(t.Description))
+                                    {
+                                        <div class="small text-muted">@t.Description</div>
+                                    }
+                                </div>
+                                <span class="badge text-bg-light">@t.Status</span>
+                            </div>
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="col-12 col-lg-6">
+            <h3 class="h5">Knowledge base</h3>
+            @if (Model.Articles.Count == 0)
+            {
+                <div class="text-muted">No articles matched.</div>
+            }
+            else
+            {
+                <div class="list-group">
+                    @foreach (var a in Model.Articles)
+                    {
+                        <a class="list-group-item list-group-item-action" href="/Knowledge/Details/@a.Id">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="fw-semibold">@a.Title</div>
+                                    @if (!string.IsNullOrWhiteSpace(a.Category))
+                                    {
+                                        <div class="small text-muted">@a.Category</div>
+                                    }
+                                </div>
+                                <span class="badge text-bg-light">Article</span>
+                            </div>
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}

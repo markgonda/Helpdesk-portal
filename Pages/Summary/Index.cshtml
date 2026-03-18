@@ -1,0 +1,410 @@
+@page
+@model PublicTicketSystem.Pages.Summary.IndexModel
+@{
+    ViewData["Title"] = "Summary";
+}
+
+<script>
+    (function () {
+        function toInt(v) { var n = parseInt(v); return isNaN(n) ? null : n; }
+
+        function buildDayOptions(days, selected) {
+            var opts = ['<option value="">Day</option>'];
+            for (var d = 1; d <= days; d++) {
+                if (selected && selected === d) opts.push('<option value="' + d + '" selected>' + d + '</option>');
+                else opts.push('<option value="' + d + '">' + d + '</option>');
+            }
+            return opts.join('');
+        }
+
+        function updateDays() {
+            var monthEl = document.getElementById('Month');
+            var dayEl = document.getElementById('Day');
+            var yearEl = document.getElementById('Year');
+            if (!dayEl || !monthEl || !yearEl) return;
+
+            var month = toInt(monthEl.value);
+            var year = toInt(yearEl.value) || new Date().getUTCFullYear();
+            var currentSelected = toInt(dayEl.value);
+            var days = 31;
+
+            if (month) {
+                try { days = new Date(year, month, 0).getDate(); }
+                catch (e) { days = 31; }
+            }
+
+            dayEl.innerHTML = buildDayOptions(days, (currentSelected && currentSelected <= days) ? currentSelected : null);
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            var monthEl = document.getElementById('Month');
+            var yearEl = document.getElementById('Year');
+            if (monthEl) monthEl.addEventListener('change', updateDays);
+            if (yearEl) yearEl.addEventListener('change', updateDays);
+            updateDays();
+
+            var tz = new Date().getTimezoneOffset();
+            document.querySelectorAll('input.tz-offset').forEach(function (el) { el.value = tz; });
+        });
+    })();
+</script>
+
+<style>
+    .summary-hero {
+        display: flex;
+        justify-content: space-between;
+        align-items: end;
+        gap: 1rem;
+        margin-bottom: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .summary-hero .subtitle {
+        color: #9aa4b2;
+        font-size: .95rem;
+    }
+
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .metric-card, .panel-card {
+        background: rgba(18, 25, 42, 0.92);
+        border: 1px solid rgba(255,255,255,.08);
+        border-radius: 18px;
+        box-shadow: 0 10px 30px rgba(0,0,0,.18);
+    }
+
+    .metric-card { padding: 1rem 1.1rem; }
+    .metric-label { color: #9aa4b2; font-size: .9rem; }
+    .metric-value { font-size: 1.8rem; font-weight: 700; line-height: 1.1; }
+
+    .activity-layout {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .panel-card { padding: 1rem; }
+    .panel-title { font-size: 1.05rem; font-weight: 700; margin-bottom: .85rem; }
+
+    .activity-list { display: grid; gap: .6rem; }
+    .activity-item {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: .75rem .9rem;
+        border-radius: 14px;
+        background: rgba(255,255,255,.03);
+        border: 1px solid rgba(255,255,255,.05);
+    }
+
+    .activity-item .meta, .table-subtle { color: #9aa4b2; font-size: .86rem; }
+    .table-card { overflow-x: auto; }
+    .summary-table { min-width: 980px; }
+    .summary-table th { white-space: nowrap; }
+    .summary-table td { vertical-align: middle; }
+
+    .stamp-main { display: block; }
+    .stamp-sub { display: block; color: #9aa4b2; font-size: .8rem; margin-top: .1rem; }
+
+    @@media (max-width: 1200px) {
+        .dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .activity-layout { grid-template-columns: 1fr; }
+    }
+
+    @@media (max-width: 640px) {
+        .dashboard-grid { grid-template-columns: 1fr; }
+    }
+</style>
+
+<div class="summary-hero">
+    <div>
+        <h2 class="mb-1">Summary</h2>
+        <div class="subtitle">Help-desk dashboard with real activity timestamps for articles and tickets.</div>
+    </div>
+</div>
+
+@if (TempData["DeleteDebug"] is string dbg && !string.IsNullOrWhiteSpace(dbg))
+{
+    <div class="alert alert-warning" role="alert" style="white-space: pre-wrap;">
+        @dbg
+    </div>
+}
+
+<div class="teamwork-toolbar mb-3">
+    <form method="get" class="d-flex flex-wrap gap-2 align-items-center w-100">
+        <select asp-for="Month" asp-items="Model.MonthOptions" class="form-select form-select-sm" style="width: 160px" id="Month"></select>
+        <select asp-for="Day" asp-items="Model.DayOptions" class="form-select form-select-sm" style="width: 100px" id="Day"></select>
+        <select asp-for="Year" asp-items="Model.YearOptions" class="form-select form-select-sm" style="width: 120px" id="Year"></select>
+        <input type="hidden" id="TzOffsetMinutes" name="TzOffsetMinutes" value="0" class="tz-offset" />
+        <button class="btn btn-sm btn-primary" type="submit">Go</button>
+    </form>
+</div>
+
+<div class="dashboard-grid">
+    <div class="metric-card"><div class="metric-value">@Model.TotalArticles</div><div class="metric-label">Total articles</div></div>
+    <div class="metric-card"><div class="metric-value">@Model.TotalTickets</div><div class="metric-label">Total tickets</div></div>
+    <div class="metric-card"><div class="metric-value">@Model.ArticlesOnDateCount</div><div class="metric-label">Articles on selected date</div></div>
+    <div class="metric-card"><div class="metric-value">@Model.TicketsOnDateCount</div><div class="metric-label">Tickets on selected date</div></div>
+    <div class="metric-card"><div class="metric-value">@Model.OpenedTodayCount / @Model.EditedTodayCount</div><div class="metric-label">Opened today / Edited today</div></div>
+</div>
+
+<div class="activity-layout">
+    <div class="panel-card">
+        <div class="panel-title">Recent activity</div>
+        @if (Model.RecentActivity.Any())
+        {
+            <div class="activity-list">
+                @foreach (var item in Model.RecentActivity)
+                {
+                    var href = item.Kind == "Article"
+                        ? Url.Page("/Knowledge/Details", new { id = item.EntityId })
+                        : Url.Page("/Tickets/Details", new { id = item.EntityId });
+
+                    <div class="activity-item">
+                        <div>
+                            <div><strong>@item.Kind</strong> <a href="@href">@item.Title</a></div>
+                            <div class="meta">Last @Model.GetActivityLabel(item.Action) by @item.UserName</div>
+                        </div>
+                        <div class="text-end">
+                            <div>@Model.FormatRelative(item.At)</div>
+                            <div class="meta">@Model.FormatDateTime(item.At)</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="table-subtle">No activity yet.</div>
+        }
+    </div>
+
+    <div class="panel-card">
+        <div class="panel-title">Selected date snapshot</div>
+        <div class="mb-3">
+            <div class="table-subtle">Articles created</div>
+            <div class="fs-4 fw-bold">@Model.ArticlesOnDateCount</div>
+        </div>
+        <div class="mb-3">
+            <div class="table-subtle">Tickets created</div>
+            <div class="fs-4 fw-bold">@Model.TicketsOnDateCount</div>
+        </div>
+        <div>
+            <div class="table-subtle">Today</div>
+            <div>Opened: <strong>@Model.OpenedTodayCount</strong></div>
+            <div>Edited: <strong>@Model.EditedTodayCount</strong></div>
+        </div>
+    </div>
+</div>
+
+@if (Model.ArticlesOnDate.Count > 0)
+{
+    <h4>Articles on selected date</h4>
+    <ul class="list-group mb-3">
+        @foreach (var a in Model.ArticlesOnDate)
+        {
+            <li class="list-group-item">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <strong>@a.Title</strong><br />
+                        <small class="text-muted">Created @Model.FormatDateTime(a.CreatedAt)</small>
+                    </div>
+                    <div>
+                        <a class="btn btn-sm btn-link" asp-page="/Knowledge/Details" asp-route-id="@a.Id">Inspect</a>
+                    </div>
+                </div>
+            </li>
+        }
+    </ul>
+}
+
+@if (Model.TicketsOnDate.Count > 0)
+{
+    <h4>Tickets on selected date</h4>
+    <ul class="list-group mb-3">
+        @foreach (var t in Model.TicketsOnDate)
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                    <strong>@t.Title</strong><br />
+                    <small class="text-muted">Created @Model.FormatDateTime(t.CreatedAt)</small>
+                </div>
+                <div>
+                    <a class="btn btn-sm btn-link" asp-page="/Tickets/Details" asp-route-id="@t.Id">Open</a>
+                </div>
+            </li>
+        }
+    </ul>
+}
+
+<h4>All Articles</h4>
+<div class="mb-4">
+    <div class="table-card">
+        <table class="table table-sm summary-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Created</th>
+                    <th>Edited</th>
+                    <th>Opened</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ var articleRow = 0; }
+                @foreach (var a in Model.AllArticles)
+                {
+                    articleRow++;
+                    <tr data-row-type="article" data-row-id="@a.Id">
+                        <td>@articleRow</td>
+                        <td>
+                            <a asp-page="/Knowledge/Details" asp-route-id="@a.Id">@a.Title</a>
+                        </td>
+                        <td>@a.Category</td>
+                        <td>
+                            <span class="stamp-main">@Model.FormatDateTime(a.CreatedAt)</span>
+                            <span class="stamp-sub">@Model.FormatRelative(a.CreatedAt)</span>
+                        </td>
+                        <td>
+                            <span class="stamp-main">@Model.FormatDateTime(a.LastEditedAt)</span>
+                            <span class="stamp-sub">@Model.FormatRelative(a.LastEditedAt)</span>
+                            <span class="stamp-sub">By @a.LastEditedBy</span>
+                        </td>
+                        <td>
+                            <span class="stamp-main">@Model.FormatDateTime(a.LastOpenedAt)</span>
+                            <span class="stamp-sub">@Model.FormatRelative(a.LastOpenedAt)</span>
+                            <span class="stamp-sub">By @a.LastOpenedBy</span>
+                        </td>
+                        <td>
+                            <a class="btn btn-sm btn-secondary" href="@Url.Page("/Knowledge/Edit", new { id = a.Id })">Edit</a>
+                            <form method="post" asp-page-handler="DeleteArticleAjax" class="d-inline js-ajax-delete" data-kind="article">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="Month" value="@Model.Month" />
+                                <input type="hidden" name="Day" value="@Model.Day" />
+                                <input type="hidden" name="Year" value="@Model.Year" />
+                                <input type="hidden" name="TzOffsetMinutes" value="@Model.TzOffsetMinutes" class="tz-offset" />
+                                <input type="hidden" name="id" value="@a.Id" />
+                                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<h4>All Tickets</h4>
+<div class="mb-3">
+    <div class="table-card">
+        <table class="table table-sm summary-table">
+            <thead>
+                <tr>
+                    <th>Id</th>
+                    <th>Title</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Edited</th>
+                    <th>Opened</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model.AllTickets)
+                {
+                    <tr data-row-type="ticket" data-row-id="@t.Id">
+                        <td>@t.DisplayId</td>
+                        <td><a asp-page="/Tickets/Details" asp-route-id="@t.Id">@t.Title</a></td>
+                        <td>
+                            @{
+                                var statusText = t.Status switch
+                                {
+                                    PublicTicketSystem.Models.TicketStatus.Active => "Active",
+                                    PublicTicketSystem.Models.TicketStatus.InProgress => "In Progress",
+                                    _ => "Resolved"
+                                };
+                                var statusClass = t.Status switch
+                                {
+                                    PublicTicketSystem.Models.TicketStatus.Resolved => "status-badge status-resolved",
+                                    PublicTicketSystem.Models.TicketStatus.InProgress => "status-badge status-open",
+                                    _ => "status-badge status-ongoing"
+                                };
+                            }
+                            <span class="@statusClass">@statusText</span>
+                        </td>
+                        <td>
+                            <span class="stamp-main">@Model.FormatDateTime(t.CreatedAt)</span>
+                            <span class="stamp-sub">@Model.FormatRelative(t.CreatedAt)</span>
+                        </td>
+                        <td>
+                            <span class="stamp-main">@Model.FormatDateTime(t.LastEditedAt)</span>
+                            <span class="stamp-sub">@Model.FormatRelative(t.LastEditedAt)</span>
+                            <span class="stamp-sub">By @t.LastEditedBy</span>
+                        </td>
+                        <td>
+                            <span class="stamp-main">@Model.FormatDateTime(t.LastOpenedAt)</span>
+                            <span class="stamp-sub">@Model.FormatRelative(t.LastOpenedAt)</span>
+                            <span class="stamp-sub">By @t.LastOpenedBy</span>
+                        </td>
+                        <td>
+                            <a class="btn btn-sm btn-secondary" asp-page="/Tickets/Details" asp-route-id="@t.Id">Open</a>
+                            <form method="post" asp-page-handler="DeleteTicketAjax" class="d-inline js-ajax-delete" data-kind="ticket">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="Month" value="@Model.Month" />
+                                <input type="hidden" name="Day" value="@Model.Day" />
+                                <input type="hidden" name="Year" value="@Model.Year" />
+                                <input type="hidden" name="TzOffsetMinutes" value="@Model.TzOffsetMinutes" class="tz-offset" />
+                                <input type="hidden" name="id" value="@t.Id" />
+                                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    (function () {
+        function showToast(msg) {
+            if (window.showToast) { window.showToast(msg); return; }
+            alert(msg);
+        }
+
+        async function ajaxDelete(form) {
+            const kind = form.getAttribute('data-kind') || 'item';
+            if (!confirm('Delete ' + kind + '?')) return;
+
+            const fd = new FormData(form);
+            const res = await fetch(form.action, {
+                method: 'POST',
+                body: fd,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+
+            const json = await res.json();
+            showToast(json.message || (kind + ' deleted.'));
+
+            if (json.success) {
+                const row = form.closest('tr');
+                if (row) row.remove();
+            }
+        }
+
+        document.querySelectorAll('.js-ajax-delete').forEach(function (form) {
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                ajaxDelete(form);
+            });
+        });
+    })();
+</script>

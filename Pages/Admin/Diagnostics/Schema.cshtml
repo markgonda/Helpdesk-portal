@@ -1,0 +1,39 @@
+@page
+@model PublicTicketSystem.Pages.Admin.Diagnostics.SchemaModel
+@{
+    ViewData["Title"] = "DB Schema Diagnostics";
+}
+
+<h1>DB Schema Diagnostics</h1>
+<p>This page shows referential constraints discovered in the database and the EF Core configured delete behavior.</p>
+
+@if (Model.ForeignKeys == null || Model.ForeignKeys.Count == 0)
+{
+    <div class="alert alert-info">No foreign keys discovered or query failed.</div>
+}
+else
+{
+    <table class="table table-sm">
+        <thead>
+            <tr>
+                <th>Constraint</th>
+                <th>Dependent</th>
+                <th>Principal</th>
+                <th>DB Delete Rule</th>
+                <th>EF DeleteBehavior</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var fk in Model.ForeignKeys)
+            {
+                <tr>
+                    <td>@fk.ConstraintName</td>
+                    <td>@(fk.DependentSchema).@fk.DependentTable</td>
+                    <td>@(fk.PrincipalSchema).@fk.PrincipalTable</td>
+                    <td>@fk.DbDeleteRule</td>
+                    <td>@fk.EfDeleteBehavior</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

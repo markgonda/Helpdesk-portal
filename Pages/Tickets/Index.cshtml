@@ -1,0 +1,232 @@
+@page
+@model PublicTicketSystem.Pages.Tickets.IndexModel
+@{
+    ViewData["Title"] = "Tickets";
+    var isTeamView = string.Equals(Model.View, "team", StringComparison.OrdinalIgnoreCase);
+}
+
+@if (string.IsNullOrWhiteSpace(Model.PageTitle) == false && !Model.Home)
+{
+<div class="d-flex align-items-center mb-3">
+    <h2 class="mb-0">@Model.PageTitle</h2>
+</div>
+}
+
+@* IMPORTANT: To ensure My Work / My Requests / All Tickets match Team Work,
+   we render the same toolbar + grouping hint for ALL ticket list views. *@
+
+<div class="teamwork-toolbar mb-2">
+    <div class="d-flex flex-wrap gap-3 align-items-center">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="showActivities"
+                   @(Model.ShowActivities ? "checked" : "")
+                   onchange="location.href='@Url.Page("/Tickets/Index", new { View = Model.View, Filter = Model.Filter, Status = Model.Status, Home = Model.Home, ShowActivities = !Model.ShowActivities, ShowInactive = Model.ShowInactive })';">
+            <label class="form-check-label" for="showActivities">Show activities</label>
+        </div>
+
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="showInactive"
+                   @(Model.ShowInactive ? "checked" : "")
+                   onchange="location.href='@Url.Page("/Tickets/Index", new { View = Model.View, Filter = Model.Filter, Status = Model.Status, Home = Model.Home, ShowActivities = Model.ShowActivities, ShowInactive = !Model.ShowInactive })';">
+            <label class="form-check-label" for="showInactive">Show inactive work items</label>
+        </div>
+    </div>
+</div>
+
+<div class="teamwork-group-hint mb-2">
+    Drag a column header and drop it here to group by that column
+</div>
+@if (Model.Tickets.Count == 0)
+{
+    <div class="alert alert-info">No tickets found.</div>
+}
+else
+{
+    <div class="table-card">
+    <table class="table table-sm table-striped align-middle ticket-table" id="tickets-table">
+        
+<thead>
+    <tr>
+        <th class="col-flag" title="Flag">!</th>
+        <th class="col-id">Id</th>
+        <th class="col-title">Title</th>
+        <th class="col-status">Status</th>
+        <th class="col-assigned">Assigned User</th>
+        <th class="col-priority">Priority</th>
+        <th class="col-category">Category</th>
+        <th class="col-affected">Affected User</th>
+        <th class="col-group">Support Group</th>
+        <th class="col-date">Last Modified</th>
+        <th class="col-date">Created Date</th>
+    </tr>
+</thead>
+        <tbody>
+        @for (var i = 0; i < Model.Tickets.Count; i++)
+        {
+            var t = Model.Tickets[i];
+	            
+	            <tr class="js-ticket-row" data-href="@Url.Page("/Tickets/Details", new { id = t.Id })" style="cursor:pointer;">
+                <td><span class="text-warning fw-bold">!</span></td>
+                <td>@(Model.DisplayTicketIds.TryGetValue(t.Id, out var displayId) ? displayId : t.Id)</td>
+                <td>
+                    <a asp-page="/Tickets/Details" asp-route-id="@t.Id" onclick="event.stopPropagation();">@t.Title</a>
+                </td>
+                <td>
+                    @{
+                        var st = t.Status switch
+                        {
+                            PublicTicketSystem.Models.TicketStatus.Active => "Active",
+                            PublicTicketSystem.Models.TicketStatus.InProgress => "In Progress",
+                            _ => "Resolved"
+                        };
+                        var stClass = t.Status switch
+                        {
+                            PublicTicketSystem.Models.TicketStatus.Resolved => "status-badge status-resolved",
+                            PublicTicketSystem.Models.TicketStatus.InProgress => "status-badge status-open",
+                            _ => "status-badge status-ongoing"
+                        };
+                    }
+                    <span class="@stClass">@st</span>
+                </td>
+                <td>
+                    @{
+                        var au = t.AssignedToUser;
+                        var assignedDisplay = au == null
+                            ? "Unassigned"
+                            : (!string.IsNullOrWhiteSpace(au.FullName) ? au.FullName : (au.Email ?? au.UserName ?? "Unassigned"));
+                    }
+                    @assignedDisplay
+                </td>
+                <td>
+                    @{
+                        var pr = t.Priority.ToString();
+                        var prClass = pr.Equals("Critical", StringComparison.OrdinalIgnoreCase)
+                            ? "priority-badge priority-critical"
+                            : (pr.Equals("High", StringComparison.OrdinalIgnoreCase)
+                                ? "priority-badge priority-high"
+                                : (pr.Equals("Medium", StringComparison.OrdinalIgnoreCase)
+                                    ? "priority-badge priority-medium"
+                                    : "priority-badge priority-low"));
+                    }
+                    <span class="@prClass">@pr</span>
+                </td>
+                <td>@t.Classification</td>
+                <td>@(string.IsNullOrWhiteSpace(t.AffectedUser) ? "-" : t.AffectedUser)</td>
+                <td>
+                    <select class="form-select form-select-sm" disabled>
+                        <option selected>@t.SupportGroup</option>
+                    </select>
+                </td>
+                <td>@t.LastModifiedAt.ToLocalTime().ToString("g")</td>
+                <td>@t.CreatedAt.ToLocalTime().ToString("g")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+
+        <script>
+        (function () {
+            const table = document.getElementById('tickets-table');
+            const hint = document.querySelector('.teamwork-group-hint');
+            if (!table) return;
+
+            document.addEventListener('click', function (e) {
+                var row = e.target && e.target.closest ? e.target.closest('tr.js-ticket-row') : null;
+                if (!row) return;
+
+                if (e.target && (e.target.closest('a') || e.target.closest('button') || e.target.closest('input') || e.target.closest('select') || e.target.closest('textarea'))) {
+                    return;
+                }
+
+                var href = row.getAttribute('data-href');
+                if (href) window.location.href = href;
+            });
+
+            const tbody = table.tBodies[0];
+            const originalRows = Array.from(tbody.querySelectorAll('tr'));
+            const headers = Array.from(table.querySelectorAll('thead th'));
+            let groupedByIndex = null;
+
+            headers.forEach((th, index) => {
+                th.setAttribute('draggable', 'true');
+                th.dataset.colIndex = String(index);
+                th.classList.add('groupable-col-header');
+
+                th.addEventListener('dragstart', function (e) {
+                    e.dataTransfer.setData('text/plain', String(index));
+                    e.dataTransfer.effectAllowed = 'move';
+                    hint.classList.add('drag-over-ready');
+                });
+
+                th.addEventListener('dragend', function () {
+                    hint.classList.remove('drag-over', 'drag-over-ready');
+                });
+            });
+
+            if (hint) {
+                hint.title = 'Drag a column header here to group the rows';
+                hint.addEventListener('dragover', function (e) {
+                    e.preventDefault();
+                    hint.classList.add('drag-over');
+                });
+                hint.addEventListener('dragleave', function () {
+                    hint.classList.remove('drag-over');
+                });
+                hint.addEventListener('drop', function (e) {
+                    e.preventDefault();
+                    hint.classList.remove('drag-over', 'drag-over-ready');
+                    const index = parseInt(e.dataTransfer.getData('text/plain'), 10);
+                    if (Number.isInteger(index)) {
+                        groupRowsBy(index);
+                    }
+                });
+                hint.addEventListener('dblclick', function () {
+                    clearGrouping();
+                });
+            }
+
+            function clearGrouping() {
+                groupedByIndex = null;
+                headers.forEach(h => h.classList.remove('grouped-col-header'));
+                hint.innerText = 'Drag a column header and drop it here to group by that column';
+                tbody.innerHTML = '';
+                originalRows.forEach(r => tbody.appendChild(r));
+            }
+
+            function groupRowsBy(index) {
+                groupedByIndex = index;
+                headers.forEach(h => h.classList.remove('grouped-col-header'));
+                headers[index].classList.add('grouped-col-header');
+                const headerText = (headers[index].innerText || '').trim() || 'column';
+                hint.innerText = 'Grouped by ' + headerText + ' — double-click here to clear grouping';
+
+                const groups = new Map();
+                originalRows.forEach(row => {
+                    const cells = Array.from(row.children);
+                    const cell = cells[index];
+                    let key = cell ? (cell.innerText || '').trim() : '';
+                    if (!key) key = '(Blank)';
+                    if (!groups.has(key)) groups.set(key, []);
+                    groups.get(key).push(row);
+                });
+
+                const sortedKeys = Array.from(groups.keys()).sort((a, b) => a.localeCompare(b));
+                tbody.innerHTML = '';
+                sortedKeys.forEach(key => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'ticket-group-row';
+                    const td = document.createElement('td');
+                    td.colSpan = headers.length;
+                    td.innerText = key;
+                    tr.appendChild(td);
+                    tbody.appendChild(tr);
+                    groups.get(key).forEach(r => tbody.appendChild(r));
+                });
+            }
+        })();
+    </script>
+}
+
+@* The + New button is now global and lives in the left sidebar (Layout).
+   Do not render an additional fixed button here (it causes duplicates/overlap). *@

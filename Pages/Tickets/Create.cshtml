@@ -1,0 +1,159 @@
+@page
+@model PublicTicketSystem.Pages.Tickets.CreateModel
+@{
+    ViewData["Title"] = "Create Ticket";
+}
+
+<div class="page-title-block mb-3">
+    <div class="page-eyebrow">Help desk workspace</div>
+    <h2 class="mb-1">Create New Ticket</h2>
+    <div class="page-subtitle">Capture the issue clearly so the next person can pick it up faster.</div>
+</div>
+
+@if (!Model.HasProjects)
+{
+    <div class="alert alert-warning">
+        You need to create a Project before you can create tickets.
+    </div>
+    <a class="btn btn-secondary" href="/Projects">Go to Projects</a>
+}
+else
+{
+    <div class="ticket-create-shell">
+    <form method="post" class="row g-3 ticket-create-form">
+        @Html.AntiForgeryToken()
+
+        
+        
+
+<div class="col-md-6 position-relative">
+    <label asp-for="Ticket.AffectedUser" class="form-label"></label>
+    <input asp-for="Ticket.AffectedUser" class="form-control" id="affectedUserInput" autocomplete="off" list="affectedUserList" />
+    <datalist id="affectedUserList"></datalist>
+    <span asp-validation-for="Ticket.AffectedUser" class="text-danger"></span>
+</div>
+
+<div class="col-md-6">
+    <label asp-for="Ticket.AlternateContact" class="form-label"></label>
+    <input asp-for="Ticket.AlternateContact" class="form-control" />
+    <span asp-validation-for="Ticket.AlternateContact" class="text-danger"></span>
+</div>
+
+<div class="col-12">
+    <label asp-for="Ticket.Title" class="form-label"></label>
+    <input asp-for="Ticket.Title" class="form-control" />
+    <span asp-validation-for="Ticket.Title" class="text-danger"></span>
+</div>
+
+
+
+<div class="col-12">
+            <label asp-for="Ticket.Description" class="form-label"></label>
+            <textarea asp-for="Ticket.Description" class="form-control" rows="6"></textarea>
+            <span asp-validation-for="Ticket.Description" class="text-danger"></span>
+        </div>
+
+
+        <div class="col-md-6">
+            <label asp-for="Ticket.Classification" class="form-label">Classification</label>
+            <select asp-for="Ticket.Classification" class="form-select" asp-items="Model.ClassificationOptions"></select>
+        </div>
+
+
+        <div class="col-md-6">
+            <label asp-for="Ticket.ProjectId" class="form-label">Project</label>
+            <select asp-for="Ticket.ProjectId" class="form-select" asp-items="Model.ProjectOptions"></select>
+            <span asp-validation-for="Ticket.ProjectId" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-3">
+            <label asp-for="Ticket.Priority" class="form-label"></label>
+            <select asp-for="Ticket.Priority" class="form-select" asp-items="Model.PriorityOptions"></select>
+        </div>
+
+        <div class="col-md-3">
+            <label asp-for="Ticket.Status" class="form-label"></label>
+            <select asp-for="Ticket.Status" class="form-select" asp-items="Model.StatusOptions"></select>
+        </div>
+
+        
+        <div class="col-12">
+            <label asp-for="Ticket.AssignedToUserId" class="form-label">Assigned User</label>
+            <select asp-for="Ticket.AssignedToUserId" class="form-select" asp-items="Model.AssignedUserOptions"></select>
+        </div>
+
+        <div class="col-12 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Create</button>
+            <a class="btn btn-outline-secondary" asp-page="/Tickets/Index">Cancel</a>
+        </div>
+    </form>
+</div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        (function () {
+            const input = document.getElementById('affectedUserInput');
+            const box = document.getElementById('affectedUserSuggestions');
+
+            if (!input || !box) return;
+
+            let debounceTimer = null;
+
+            function hide() {
+                box.style.display = 'none';
+                box.innerHTML = '';
+            }
+
+            function showItems(items) {
+                box.innerHTML = '';
+                if (!items || items.length === 0) { hide(); return; }
+
+                for (const it of items) {
+                    const a = document.createElement('button');
+                    a.type = 'button';
+                    a.className = 'list-group-item list-group-item-action';
+                    const email = it.email ? ` (${it.email})` : '';
+                    a.textContent = `${it.userName}${email}`;
+                    a.addEventListener('click', () => {
+                        input.value = it.userName;
+                        hide();
+                    });
+                    box.appendChild(a);
+                }
+                box.style.display = 'block';
+            }
+
+            async function search(term) {
+                const url = `?handler=EmployeeSearch&term=${encodeURIComponent(term)}`;
+                const res = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                if (!res.ok) return [];
+                return await res.json();
+            }
+
+            input.addEventListener('input', () => {
+                const term = (input.value || '').trim();
+                if (term.length < 2) { hide(); return; }
+
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(async () => {
+                    try {
+                        const items = await search(term);
+                        showItems(items);
+                    } catch {
+                        hide();
+                    }
+                }, 250);
+            });
+
+            // close suggestions when clicking away
+            document.addEventListener('click', (e) => {
+                if (e.target === input || box.contains(e.target)) return;
+                hide();
+            });
+        })();
+    </script>
+
+}
