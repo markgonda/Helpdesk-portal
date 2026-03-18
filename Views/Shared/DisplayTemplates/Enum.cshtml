@@ -1,0 +1,17 @@
+@model Enum
+@using System.ComponentModel.DataAnnotations
+@using System.Reflection
+@{
+    if (Model == null)
+    {
+        <text></text>
+    }
+    else
+    {
+        var enumType = Model.GetType();
+        var name = Model.ToString() ?? string.Empty;
+        var member = enumType.GetMember(name).FirstOrDefault();
+        var displayName = member?.GetCustomAttribute<DisplayAttribute>()?.GetName() ?? name;
+        @displayName
+    }
+}

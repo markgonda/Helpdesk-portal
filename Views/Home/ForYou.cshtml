@@ -1,0 +1,128 @@
+@model PublicTicketSystem.Models.ForYouViewModel
+@{
+    ViewData["Title"] = "For you";
+}
+
+@functions {
+    string FormatViewedAgo(System.DateTimeOffset viewedAt)
+    {
+        var now = System.DateTimeOffset.Now;
+        var localViewed = viewedAt.ToLocalTime();
+        var delta = now - localViewed;
+
+        if (delta.TotalSeconds < 60) return "Viewed just now";
+        if (delta.TotalMinutes < 60) return $"Viewed {System.Math.Floor(delta.TotalMinutes)} min ago";
+        if (delta.TotalHours < 24) return $"Viewed {System.Math.Floor(delta.TotalHours)} hours ago";
+        if (delta.TotalDays < 7) return $"Viewed {System.Math.Floor(delta.TotalDays)} days ago";
+        return $"Viewed {localViewed:MMM d, yyyy}";
+    }
+}
+
+
+<div class="for-you-container for-you">
+    <h1 class="mb-3">@ViewData["Title"]</h1>
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item"><a class="nav-link active" href="#worked">Worked on</a></li>
+        <li class="nav-item"><a class="nav-link" href="#viewed">Viewed</a></li>
+        <li class="nav-item"><a class="nav-link" href="#assigned">Assigned to me</a></li>
+        <li class="nav-item"><a class="nav-link" href="#starred">Starred</a></li>
+        <li class="nav-item"><a class="nav-link" href="#boards">Boards</a></li>
+    </ul>
+
+    <h6 class="text-muted">IN THE LAST MONTH</h6>
+
+    <div id="worked">
+        @if (Model.WorkedOn != null && Model.WorkedOn.Any()) {
+            <ul class="list-unstyled">
+                @foreach (var t in Model.WorkedOn) {
+                    @await Html.PartialAsync("_ForYouItem", t)
+                }
+            </ul>
+        } else {
+            <p class="text-muted">No recent activity.</p>
+        }
+    </div>
+
+    <div id="viewed" class="mt-4">
+        <h6 class="text-muted">Viewed</h6>
+        @if (Model.Viewed != null && Model.Viewed.Any())
+        {
+            <div class="list-group">
+                @foreach (var v in Model.Viewed)
+                {
+                    if (v.Kind == "Ticket")
+                    {
+                        <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-start for-you-viewed-item" asp-page="/Tickets/Details" asp-route-id="@v.EntityId">
+                            <div>
+                                <div class="fw-semibold" style="color: var(--primary);">@v.Title</div>
+                                <div class="text-muted small">
+                                    <i class="bi bi-ticket-perforated me-1" aria-hidden="true"></i>
+                                    <span>Ticket</span>
+                                    @if (!string.IsNullOrWhiteSpace(v.Category))
+                                    {
+                                        <span> • @v.Category</span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="text-muted small">
+                                
+                                @FormatViewedAgo(v.ViewedAt)
+                            </div>
+                        </a>
+                    }
+                    else
+                    {
+                        <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-start for-you-viewed-item" asp-page="/Knowledge/Details" asp-route-id="@v.EntityId">
+                            <div>
+                                <div class="fw-semibold" style="color: var(--primary);">@v.Title</div>
+                                <div class="text-muted small">
+                                    <i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>
+                                    <span>Knowledge</span>
+                                    @if (!string.IsNullOrWhiteSpace(v.Category))
+                                    {
+                                        <span> • @v.Category</span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="text-muted small">
+                                
+                                @FormatViewedAgo(v.ViewedAt)
+                            </div>
+                        </a>
+                    }
+                }
+            </div>
+        }
+        else
+        {
+            <p class="text-muted">No recently viewed items.</p>
+        }
+    </div>
+
+    <div id="assigned" class="mt-4">
+        <h6 class="text-muted">Assigned to me</h6>
+        @if (Model.AssignedToMe != null && Model.AssignedToMe.Any()) {
+            <ul class="list-unstyled">
+                @foreach (var t in Model.AssignedToMe) {
+                    @await Html.PartialAsync("_ForYouItem", t)
+                }
+            </ul>
+        } else {
+            <p class="text-muted">No tickets assigned to you.</p>
+        }
+    </div>
+
+    <div id="starred" class="mt-4">
+        <h6 class="text-muted">Starred</h6>
+        @if (Model.Starred != null && Model.Starred.Any()) {
+            <ul class="list-unstyled">
+                @foreach (var t in Model.Starred) {
+                    @await Html.PartialAsync("_ForYouItem", t)
+                }
+            </ul>
+        } else {
+            <p class="text-muted">No starred tickets.</p>
+        }
+    </div>
+
+</div>

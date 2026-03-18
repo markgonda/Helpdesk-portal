@@ -1,0 +1,69 @@
+@model PublicTicketSystem.Models.Ticket
+<li class="mb-3 d-flex justify-content-between align-items-start for-you-item" data-ticket-id="@Model.Id" style="background: linear-gradient(145deg, #0f172a, #111827) !important; border: 1px solid #1f2937 !important; border-radius: 10px !important; padding: 14px 18px !important; margin-bottom: 12px !important; color: #e5e7eb !important;">
+    <div>
+        <div class="fw-bold">
+            @Model.Title
+            <button type="button" class="btn btn-link p-0 ms-2 for-you-star" title="Star this ticket" aria-pressed="@Model.IsStarred.ToString().ToLower()">
+	                <span class="star-icon" aria-hidden="true">
+	                    @if (Model.IsStarred)
+	                    {
+	                        <i class="bi bi-star-fill"></i>
+	                    }
+	                    else
+	                    {
+	                        <i class="bi bi-star"></i>
+	                    }
+	                </span>
+            </button>
+        </div>
+        @{ 
+            var proj = (Model.Project?.Name ?? string.Empty).Trim();
+            var raw = Model.Description ?? string.Empty;
+            var desc = System.Text.RegularExpressions.Regex.Replace(raw, "<.*?>", string.Empty).Trim();
+            if (desc.Length > 160) desc = desc.Substring(0, 160) + "...";
+        }
+        <div class="text-muted small">@(
+            string.Equals(proj, "General", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(proj)
+                ? desc
+                : (proj + " - " + desc)
+        )</div>
+    </div>
+    <div class="text-end">
+        <div class="small text-muted">Updated</div>
+        @{ 
+            // Prefer showing the assignee's initials/avatar; fall back to the creator
+            var u = Model.AssignedToUser ?? Model.CreatedByUser;
+            string initials = "U";
+            string title = "User";
+            if (u != null)
+            {
+                title = (u.FullName ?? ((u.FirstName ?? "").Trim() + " " + (u.LastName ?? "").Trim()).Trim() ?? u.Email ?? u.UserName ?? u.Id) ?? "User";
+                var first = (u.FirstName ?? string.Empty).Trim();
+                var last = (u.LastName ?? string.Empty).Trim();
+                if (!string.IsNullOrEmpty(first) || !string.IsNullOrEmpty(last))
+                {
+                    initials = ((first.Length>0? first[0].ToString(): string.Empty) + (last.Length>0? last[0].ToString(): string.Empty)).ToUpperInvariant();
+                }
+                else if (!string.IsNullOrWhiteSpace(u.FullName))
+                {
+                    var parts = u.FullName.Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
+                    if (parts.Length >= 2)
+                        initials = (parts[0][0].ToString() + parts[parts.Length-1][0].ToString()).ToUpperInvariant();
+                    else
+                        initials = parts[0].Substring(0,1).ToUpperInvariant();
+                }
+                else if (!string.IsNullOrWhiteSpace(u.Email))
+                {
+                    initials = u.Email.Substring(0,1).ToUpperInvariant();
+                }
+                else if (!string.IsNullOrWhiteSpace(u.UserName))
+                {
+                    initials = u.UserName.Substring(0,1).ToUpperInvariant();
+                }
+            }
+        }
+        <div class="avatar-circle bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center" style="width:34px;height:34px" title="@title">
+            @initials
+        </div>
+    </div>
+</li>

@@ -1,0 +1,128 @@
+@model PublicTicketSystem.Models.ViewModels.AnalyticsDashboardViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Reports";
+    var json = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+}
+
+<style>
+    .analytics-grid { display:grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap:1rem; margin-bottom:1rem; }
+    .analytics-card, .analytics-panel { background: var(--bs-body-bg); border:1px solid rgba(128,128,128,.18); border-radius: 18px; box-shadow: 0 8px 24px rgba(0,0,0,.06); }
+    .analytics-card { padding: 1rem 1.1rem; }
+    .analytics-kicker { font-size:.85rem; color: var(--bs-secondary-color); }
+    .analytics-value { font-size:2rem; font-weight:700; line-height:1.1; }
+    .analytics-panel { padding:1rem; margin-bottom:1rem; }
+    .analytics-panels { display:grid; grid-template-columns: 2fr 1fr; gap:1rem; }
+    .analytics-panels-bottom { display:grid; grid-template-columns: 1fr 1fr; gap:1rem; }
+    .analytics-canvas { width:100%; max-height:320px; }
+    .analytics-list { display:grid; gap:.7rem; }
+    .analytics-list-row { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.75rem .9rem; background:rgba(127,127,127,.05); border-radius:14px; }
+    @@media (max-width: 1100px){ .analytics-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .analytics-panels, .analytics-panels-bottom { grid-template-columns:1fr; } }
+    @@media (max-width: 640px){ .analytics-grid { grid-template-columns:1fr; } }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="page-title--sm mb-1">Dashboard Analytics</h1>
+        <div class="text-muted">Operational reporting for tickets, knowledge base usage, automation readiness, and support volume.</div>
+    </div>
+    <div class="d-flex gap-2">
+        <span class="badge text-bg-light">Last 30 days</span>
+        <span class="badge text-bg-primary">Live data</span>
+    </div>
+</div>
+
+<div class="analytics-grid">
+    <div class="analytics-card"><div class="analytics-kicker">Total tickets</div><div class="analytics-value">@Model.TotalTickets</div></div>
+    <div class="analytics-card"><div class="analytics-kicker">Open tickets</div><div class="analytics-value">@Model.OpenTickets</div></div>
+    <div class="analytics-card"><div class="analytics-kicker">Resolution rate</div><div class="analytics-value">@Model.ResolutionRatePercent%</div></div>
+    <div class="analytics-card"><div class="analytics-kicker">Average resolution time</div><div class="analytics-value">@Model.AvgHoursToResolve h</div></div>
+</div>
+
+<div class="analytics-panels">
+    <div class="analytics-panel">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Ticket volume trend</h5>
+            <span class="text-muted small">Created vs resolved</span>
+        </div>
+        <canvas id="ticketTrendChart" class="analytics-canvas"></canvas>
+    </div>
+    <div class="analytics-panel">
+        <h5 class="mb-3">Snapshot</h5>
+        <div class="analytics-list">
+            <div class="analytics-list-row"><span>Resolved tickets</span><strong>@Model.ResolvedTickets</strong></div>
+            <div class="analytics-list-row"><span>Tickets created (30d)</span><strong>@Model.TicketsCreatedLast30Days</strong></div>
+            <div class="analytics-list-row"><span>Knowledge articles</span><strong>@Model.TotalArticles</strong></div>
+            <div class="analytics-list-row"><span>Automation-ready intake</span><strong>Enabled via API</strong></div>
+        </div>
+    </div>
+</div>
+
+<div class="analytics-panels-bottom">
+    <div class="analytics-panel">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Tickets by priority</h5>
+            <span class="text-muted small">Queue mix</span>
+        </div>
+        <canvas id="priorityChart" class="analytics-canvas"></canvas>
+    </div>
+    <div class="analytics-panel">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Ticket status split</h5>
+            <span class="text-muted small">Current workload</span>
+        </div>
+        <canvas id="statusChart" class="analytics-canvas"></canvas>
+    </div>
+</div>
+
+<div class="analytics-panel">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">Knowledge base coverage</h5>
+        <span class="text-muted small">Top article categories</span>
+    </div>
+    <canvas id="categoryChart" class="analytics-canvas"></canvas>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        (function () {
+            const trendLabels = @Html.Raw(JsonSerializer.Serialize(Model.TrendLabels, json));
+            const createdTrend = @Html.Raw(JsonSerializer.Serialize(Model.CreatedTrend, json));
+            const resolvedTrend = @Html.Raw(JsonSerializer.Serialize(Model.ResolvedTrend, json));
+            const priorityLabels = @Html.Raw(JsonSerializer.Serialize(Model.PriorityLabels, json));
+            const priorityCounts = @Html.Raw(JsonSerializer.Serialize(Model.PriorityCounts, json));
+            const statusLabels = @Html.Raw(JsonSerializer.Serialize(Model.StatusLabels, json));
+            const statusCounts = @Html.Raw(JsonSerializer.Serialize(Model.StatusCounts, json));
+            const categoryLabels = @Html.Raw(JsonSerializer.Serialize(Model.CategoryLabels, json));
+            const categoryCounts = @Html.Raw(JsonSerializer.Serialize(Model.CategoryCounts, json));
+
+            new Chart(document.getElementById('ticketTrendChart'), {
+                type: 'line',
+                data: { labels: trendLabels, datasets: [
+                    { label: 'Created', data: createdTrend, tension: .3 },
+                    { label: 'Resolved', data: resolvedTrend, tension: .3 }
+                ] },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            new Chart(document.getElementById('priorityChart'), {
+                type: 'bar',
+                data: { labels: priorityLabels, datasets: [{ label: 'Tickets', data: priorityCounts }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+
+            new Chart(document.getElementById('statusChart'), {
+                type: 'doughnut',
+                data: { labels: statusLabels, datasets: [{ data: statusCounts }] },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            new Chart(document.getElementById('categoryChart'), {
+                type: 'bar',
+                data: { labels: categoryLabels, datasets: [{ label: 'Articles', data: categoryCounts }] },
+                options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } } }
+            });
+        })();
+    </script>
+}

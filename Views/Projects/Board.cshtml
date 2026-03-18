@@ -1,0 +1,86 @@
+@using PublicTicketSystem.Models
+@using PublicTicketSystem.Models.ViewModels
+@model KanbanBoardViewModel
+
+@{
+    ViewData["Title"] = $"Kanban - {Model.Project.Name}";
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h2 class="mb-0">@ViewData["Title"]</h2>
+        <div class="text-muted">@Model.Project.Description</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-controller="Projects" asp-action="Index">Back to Projects</a>
+        <a class="btn btn-primary" asp-controller="Tickets1" asp-action="Create">New Ticket</a>
+    </div>
+</div>
+
+<div class="row g-3">
+@foreach (TicketStatus status in Enum.GetValues(typeof(TicketStatus)))
+{
+    <div class="col-12 col-md">
+        <div class="card h-100 shadow-sm">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <strong>@status</strong>
+                <span class="badge bg-secondary">@Model.Tickets.Count(t => t.Status == status)</span>
+            </div>
+            <div class="card-body ticket-column" data-status="@status" style="min-height: 300px;">
+                @foreach (var ticket in Model.Tickets.Where(t => t.Status == status).OrderBy(t => t.Priority).ThenByDescending(t => t.CreatedAt))
+                {
+                    var priorityClass = ticket.Priority switch
+                    {
+                        TicketPriority.High => "bg-warning text-dark",
+                        TicketPriority.Critical => "bg-danger",
+                        TicketPriority.Low => "bg-success",
+                        _ => "bg-info text-dark"
+                    };
+                    <div class="border rounded p-3 mb-2 ticket-card" data-id="@ticket.Id" data-status="@ticket.Status" style="background-color: #fff;">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <strong class="me-2">@ticket.Title</strong>
+                            <div class="d-flex gap-1">
+                                <span class="badge @priorityClass">@ticket.Priority</span>
+                                <span class="badge bg-light text-dark border">@ticket.Status</span>
+                            </div>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(ticket.Description))
+                        {
+                            <div class="text-muted small mb-2" style="white-space: pre-wrap;">@ticket.Description</div>
+                        }
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <small class="text-muted">Created @ticket.CreatedAt.ToString("u")</small>
+                            <a class="btn btn-sm btn-outline-primary" asp-controller="Tickets1" asp-action="Details" asp-route-id="@ticket.Id">Open</a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <script>
+        document.querySelectorAll('.ticket-column').forEach(column => {
+            new Sortable(column, {
+                group: 'tickets',
+                animation: 150,
+                onEnd: function (evt) {
+                    const ticketId = evt.item.dataset.id;
+                    const status = evt.to.dataset.status;
+                    if (!ticketId || !status) return;
+
+                    fetch('/Tickets/UpdateStatus', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ ticketId: ticketId, status: status })
+                    }).catch(err => console.error('Status update failed', err));
+                }
+            });
+        });
+    </script>
+}

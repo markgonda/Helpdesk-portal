@@ -1,0 +1,71 @@
+﻿@using Microsoft.AspNetCore.Identity
+@using PublicTicketSystem.Models
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+
+<ul class="navbar-nav">
+@if (SignInManager.IsSignedIn(User))
+{
+    var user = await UserManager.GetUserAsync(User);
+    var first = user?.FirstName?.Trim();
+    var last = user?.LastName?.Trim();
+    var fullName = string.Join(" ", new[] { first, last }.Where(s => !string.IsNullOrWhiteSpace(s)));
+    var displayName = !string.IsNullOrWhiteSpace(fullName) ? fullName : (User.Identity?.Name ?? "Account");
+    var email = user?.Email ?? User.Identity?.Name;
+    var initials = string.Concat(
+        ((first?.Length ?? 0) > 0 ? first![0].ToString() : ""),
+        ((last?.Length ?? 0) > 0 ? last![0].ToString() : "")
+    );
+    if (string.IsNullOrWhiteSpace(initials))
+    {
+        initials = (displayName.Length > 0 ? displayName[0].ToString() : "U");
+    }
+
+    <li class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle user-menu-toggle" href="#" id="userMenu" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+            <span class="user-avatar" aria-hidden="true">@initials.ToUpperInvariant()</span>
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end user-menu" aria-labelledby="userMenu">
+            <li class="user-menu-header px-3 py-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="user-avatar user-avatar-lg" aria-hidden="true">@initials.ToUpperInvariant()</span>
+                    <div class="min-w-0">
+                        <div class="user-menu-name text-truncate">@displayName</div>
+                        <div class="user-menu-email text-truncate">@email</div>
+                    </div>
+                </div>
+            </li>
+            <li><hr class="dropdown-divider" /></li>
+            <li>
+                <a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index">Profile</a>
+            </li>
+            <li>
+                <a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index">Account settings</a>
+            </li>
+            <li class="user-menu-theme position-relative">
+                <button type="button" class="dropdown-item user-menu-theme-toggle" aria-expanded="false">
+                    Theme
+                    <span class="user-menu-theme-caret" aria-hidden="true">›</span>
+                </button>
+                <ul class="dropdown-menu user-menu-theme-menu" aria-label="Theme">
+                    <li><button type="button" class="dropdown-item" data-theme-choice="light">Light</button></li>
+                    <li><button type="button" class="dropdown-item" data-theme-choice="dark">Dark</button></li>
+                    <li><button type="button" class="dropdown-item" data-theme-choice="system">Match browser settings</button></li>
+                </ul>
+            </li>
+            <li><hr class="dropdown-divider" /></li>
+            <li>
+                <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Content("~/ForYou")">
+                    <button type="submit" class="dropdown-item">Log out</button>
+                </form>
+            </li>
+        </ul>
+    </li>
+}
+else
+{
+    <li class="nav-item">
+        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Login">Login</a>
+    </li>
+}
+</ul>

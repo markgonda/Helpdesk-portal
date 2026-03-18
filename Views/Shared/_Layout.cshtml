@@ -1,0 +1,462 @@
+@using System
+@using System.Linq
+@using System.Security.Claims
+@using PublicTicketSystem.Models
+@using Microsoft.EntityFrameworkCore
+@inject PublicTicketSystem.Data.ApplicationDbContext Db
+@inject PublicTicketSystem.Services.TenantContext Tenant
+@{
+    var _statusMsg = TempData["StatusMessage"] as string;
+    var _toastClass = !string.IsNullOrEmpty(_statusMsg) ? "toast show" : "toast";
+    var org = Tenant.Current;
+    var appName = string.IsNullOrWhiteSpace(org?.OrganizationName) ? "Helpdesk Portal" : org!.OrganizationName;
+    var headerTitle = string.IsNullOrWhiteSpace(org?.HeaderTitle) ? appName : org!.HeaderTitle!;
+    var logoPath = string.IsNullOrWhiteSpace(org?.LogoPath) ? null : org!.LogoPath;
+    var accent = string.IsNullOrWhiteSpace(org?.ThemeColor) ? "#2563eb" : org!.ThemeColor!;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - @appName</title>
+    <script>
+        // Apply theme ASAP to avoid flash of wrong theme (Light/Dark/System).
+        (function () {
+            try {
+                var key = 'app_theme';
+                var mode = localStorage.getItem(key) || 'system';
+                var systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var effective = (mode === 'system') ? (systemDark ? 'dark' : 'light') : mode;
+                document.documentElement.setAttribute('data-theme', effective);
+                document.documentElement.setAttribute('data-bs-theme', effective);
+            } catch (e) { }
+        })();
+    </script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <!-- Bootstrap Icons (used across the app: edit/pencil/search + For You symbols) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+<style>
+    .app-icon-sidebar{
+        position: fixed;
+        top: var(--header-height);
+        left: 0;
+        height: calc(100vh - var(--header-height));
+        width: var(--sidebar-width);
+        background: linear-gradient(180deg, rgba(8,13,24,.94) 0%, rgba(9,16,31,.98) 100%);
+        border-right: 1px solid rgba(122,162,247,.12);
+        box-shadow: 16px 0 32px rgba(0,0,0,.16);
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        padding: 16px 10px 12px 10px;
+        gap: 10px;
+        z-index: 1030;
+        overflow-y: auto;
+    }
+    .app-icon-link{
+        height: 44px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 12px;
+        color: rgba(255,255,255,0.88);
+        text-decoration: none;
+        background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.035));
+        border: 1px solid rgba(122,162,247,.10);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.03);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .app-icon-link:hover{
+        color: #fff;
+        background: linear-gradient(180deg, rgba(32,82,171,.32), rgba(20,45,92,.52));
+        border-color: rgba(122,162,247,.24);
+        box-shadow: 0 12px 26px rgba(0,0,0,.16), 0 0 0 1px rgba(122,162,247,.08);
+        transform: translateY(-1px);
+    }
+    .app-icon-link i{
+        font-size: 20px;
+        line-height: 1;
+        width: 24px;
+        text-align: center;
+        flex: 0 0 24px;
+    }
+    .app-icon-link span{
+        font-size: 14px;
+    }
+
+    /* NOTE: Do NOT apply body padding-left here.
+       The app already reserves sidebar space via `.app-content{ margin-left: var(--sidebar-width) }` in site.css.
+       Applying body padding causes DOUBLE offsets and pushes all pages too far right. */
+
+    @@media (max-width: 900px){
+        .app-icon-sidebar{ width: 64px; padding: 16px 10px 12px 10px; align-items: center; top: var(--header-height); height: calc(100vh - var(--header-height)); }
+        .app-icon-link{ width: 44px; justify-content: center; padding: 0; }
+        .app-icon-link span{ display:none; }
+    }
+
+    /* Global + New in sidebar: full width and aligned with nav items */
+    .sidebar-new-btn{
+        width: calc(100% - 0px);
+        justify-content: center;
+        border-radius: 999px;
+        min-height: 48px;
+        margin-top: auto;
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    .page-frame{
+        /* Make all pages use the same "Team Work" content frame */
+        width: 100%;
+        max-width: 1400px;
+        margin-left: 0;
+        margin-right: auto;
+    }
+    @@media (max-width: 900px){
+        .page-frame{ max-width: none; }
+    }
+
+
+    .groupable-col-header{ cursor: grab; user-select:none; }
+    .groupable-col-header:active{ cursor: grabbing; }
+    .grouped-col-header{ color:#fff; text-decoration:underline; }
+    .teamwork-group-hint.drag-over, .teamwork-group-hint.drag-over-ready{ border-color: rgba(70,130,255,.75); background: rgba(70,130,255,.08); }
+    .ticket-group-row td{
+        font-weight: 700;
+        background: rgba(255,255,255,0.05) !important;
+        color: #fff;
+        border-top: 1px solid rgba(255,255,255,0.18);
+    }
+
+    .tenant-monogram{
+        width: 52px; height: 52px; border-radius: 16px; display:inline-flex; align-items:center; justify-content:center;
+        background: linear-gradient(135deg, color-mix(in srgb, var(--tenant-accent) 88%, white 12%), color-mix(in srgb, var(--tenant-accent) 65%, black 35%));
+        color:#fff; font-weight:800; letter-spacing:.08em; box-shadow:0 12px 24px rgba(2,6,23,.18);
+    }
+    .sidebar-new-btn, .btn-primary { background-color: var(--tenant-accent) !important; border-color: var(--tenant-accent) !important; }
+    .app-icon-link:hover { border-color: color-mix(in srgb, var(--tenant-accent) 48%, white 52%); }
+</style>
+</head>
+<body style="--tenant-accent:@accent;">
+    
+
+    
+
+    <!-- toast container (Bootstrap toast) -->
+    <div aria-live="polite" aria-atomic="true" class="position-fixed top-0 end-0 p-3 app-toast-wrap">
+        <div id="app-toast" class="@_toastClass" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header">
+                <strong class="me-auto">Status</strong>
+                <small class="text-muted"></small>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body" id="app-toast-body">@TempData["StatusMessage"]</div>
+        </div>
+    </div>
+
+    @if (User?.Identity?.IsAuthenticated == true)
+    {
+        <header>
+            <nav class="topbar">
+                <div class="topbar-logo topbar-logo-area">
+                    @if (!string.IsNullOrWhiteSpace(logoPath))
+                    {
+                        <img src="@logoPath" alt="@appName logo" class="topbar-logo-img" />
+                    }
+                    else
+                    {
+                        <span class="tenant-monogram">@string.Concat(appName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(s => s[0]))</span>
+                    }
+                </div>
+                <div class="topbar-center">
+                    <div class="topbar-title">@headerTitle</div>
+                    <div class="topbar-search">
+                        <form class="topbar-search-form" method="get" action="/Search" autocomplete="off">
+                            <input type="search"
+                                   class="topbar-search-input"
+                                   id="globalSearchInput"
+                                   name="q"
+                                   value="@Context.Request.Query["q"]"
+                                   placeholder="Search work items, spaces, and more"
+                                   aria-label="Search tickets and knowledge base"
+                                   spellcheck="false" />
+                            <div class="topbar-search-results" id="globalSearchResults" role="listbox" aria-label="Search results" hidden></div>
+                        </form>
+                    </div>
+                </div>
+                <div class="topbar-auth">
+                    <partial name="_LoginPartial" />
+                </div>
+            </nav>
+        </header>
+        <div class="app-layout">
+            <aside class="app-icon-sidebar">
+    <a class="app-icon-link" href="/Tickets/Index?view=team&amp;home=true" title="Home"><i class="bi bi-house-door-fill"></i><span>Home</span></a>
+    <a class="app-icon-link" href="/ForYou" title="For You"><i class="bi bi-stars"></i><span>For You</span></a>
+    <a class="app-icon-link" href="/Summary" title="Summary"><i class="bi bi-clipboard-data"></i><span>Summary</span></a>
+
+    <a class="app-icon-link" href="/Tickets/Index?filter=incidents" title="My Requests"><i class="bi bi-person-lines-fill"></i><span>My Requests</span></a>
+    <a class="app-icon-link" href="/Tickets/Index?filter=mine" title="My Work"><i class="bi bi-person-fill"></i><span>My Work</span></a>
+    <a class="app-icon-link" href="/Tickets/Index?View=team" title="Team Work"><i class="bi bi-people-fill"></i><span>Team Work</span></a>
+
+    <a class="app-icon-link" href="/Knowledge/KbIndex" title="Knowledge Base"><i class="bi bi-journal-text"></i><span>Knowledge Base</span></a>
+
+    @if (User.IsInRole("Admin"))
+    {
+        <a class="app-icon-link" href="/Admin/Branding" title="Organization Branding"><i class="bi bi-buildings-fill"></i><span>Branding</span></a>
+    }
+
+    <!-- Global + New dropdown button -->
+    <div class="sidebar-new-menu" id="sidebarNewMenu">
+        <button id="ticketCreateToggle" class="sidebar-new-btn" type="button" title="Create new">
+            <span class="sidebar-new-btn-plus">+</span>
+            <span class="sidebar-new-btn-text">New</span>
+            <i class="bi bi-chevron-down sidebar-new-btn-caret" aria-hidden="true"></i>
+        </button>
+        <div class="sidebar-new-dropdown" id="sidebarNewDropdown" hidden>
+            <button type="button" class="sidebar-new-dropdown-item" id="sidebarCreateTicketAction">
+                <i class="bi bi-ticket-detailed"></i>
+                <span>Create ticket</span>
+            </button>
+            <button type="button" class="sidebar-new-dropdown-item" id="sidebarCreateArticleAction">
+                <i class="bi bi-journal-plus"></i>
+                <span>Create article</span>
+            </button>
+        </div>
+    </div>
+</aside>
+            <div class="app-content">
+                <div id="kbCreatePanel" class="kb-panel" hidden>
+                    <div class="kb-panel-header">
+                        <h2 class="kb-panel-title">Create Knowledge Article</h2>
+                    </div>
+
+                    <form id="kbCreateForm" class="kb-panel-body" method="post" action="/Knowledge/Create">
+                        @Html.AntiForgeryToken()
+                        <div class="mb-3">
+                            <label for="kbTitle" class="form-label">Title</label>
+                            <input id="kbTitle" name="Input.Title" class="form-control" />
+                            <span class="text-danger field-validation" data-valmsg-for="Input.Title"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="kbCategory" class="form-label">Category</label>
+                            <select id="kbCategory" name="Input.Category" class="form-select">
+                                <option value="Accounts and Access">Accounts and Access</option>
+                                <option value="Computer, Device, and Printer Support">Computer, Device, and Printer Support</option>
+                                <option value="Document Control">Document Control</option>
+                                <option value="Software and Applications">Software and Applications</option>
+                            </select>
+                        </div>
+
+                         <div class="mb-3">
+                              <label class="form-label">Description</label>
+
+                              <div id="kbQuillToolbar">
+                                  <select class="ql-font"></select>
+                                  <select class="ql-size"></select>
+
+                                  <button class="ql-bold"></button>
+                                  <button class="ql-italic"></button>
+                                  <button class="ql-underline"></button>
+
+                                  <select class="ql-color"></select>
+
+                                  <button class="ql-list" value="ordered"></button>
+                                  <button class="ql-list" value="bullet"></button>
+
+                                  <button class="ql-indent" value="-1"></button>
+                                  <button class="ql-indent" value="+1"></button>
+
+                                  <button class="ql-image"></button>
+                                  <button class="ql-video"></button>
+                              </div>
+
+                              <div id="kbQuillEditor" class="kb-quill-editor"></div>
+                              <input type="hidden" id="kbDescHidden" name="Input.Description" />
+                              <span class="text-danger field-validation" data-valmsg-for="Input.Description"></span>
+                          </div>
+
+                          <div class="d-flex gap-2">
+                              <button type="button" class="btn btn-secondary" id="kbCreateCancel">Cancel</button>
+                              <button type="submit" class="btn btn-primary">Create</button>
+                         </div>
+                      </form>
+                  </div>
+
+                  <div id="ticketCreatePanel" class="kb-panel" hidden>
+                     <div class="kb-panel-header">
+                         <h2 class="kb-panel-title">Create New Ticket</h2>
+                     </div>
+
+                     
+                     <form id="ticketCreateForm" class="kb-panel-body" method="post" action="/Tickets/Create">
+                         @Html.AntiForgeryToken()
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <label for="ticketAffectedUser" class="form-label">Affected User</label>
+        <input id="ticketAffectedUser" name="AffectedUser" class="form-control" autocomplete="off" list="ticketAffectedUserList" />
+        <datalist id="ticketAffectedUserList"></datalist>
+    </div>
+    <div class="col-md-6">
+        <label for="ticketAlternateContact" class="form-label">Alternate Contact</label>
+        <input id="ticketAlternateContact" name="AlternateContact" class="form-control" />
+    </div>
+</div>
+
+<div class="mb-3">
+                              <label for="ticketTitle" class="form-label">Title</label>
+                              <input id="ticketTitle" name="title" class="form-control" />
+                              <span class="text-danger field-validation" data-valmsg-for="Title"></span>
+                          </div>
+
+                         <div class="mb-3">
+                             <label class="form-label">Description</label>
+
+                             <div id="ticketQuillToolbar">
+                                 <select class="ql-font"></select>
+                                 <select class="ql-size"></select>
+
+                                 <button class="ql-bold"></button>
+                                 <button class="ql-italic"></button>
+                                 <button class="ql-underline"></button>
+
+                                 <select class="ql-color"></select>
+
+                                 <button class="ql-list" value="ordered"></button>
+                                 <button class="ql-list" value="bullet"></button>
+
+                                 <button class="ql-indent" value="-1"></button>
+                                 <button class="ql-indent" value="+1"></button>
+
+                                 <button class="ql-image"></button>
+                                 <button class="ql-video"></button>
+                             </div>
+
+                             <div id="ticketQuillEditor" class="kb-quill-editor"></div>
+                             <input type="hidden" id="ticketDescHidden" name="description" />
+                             <span class="text-danger field-validation" data-valmsg-for="Description"></span>
+                         </div>
+
+
+<div class="mb-3">
+    <label for="ticketClassification" class="form-label">Classification</label>
+    <select id="ticketClassification" name="Classification" class="form-select">
+        <option value="General" selected>General</option>
+        <option value="Hardware">Hardware</option>
+        <option value="Software">Software</option>
+        <option value="Network">Network</option>
+        <option value="Access">Access</option>
+        <option value="Account">Account</option>
+        <option value="Other">Other</option>
+    </select>
+</div>
+
+
+                         <div class="mb-3">
+                             <label for="ticketPriority" class="form-label">Priority</label>
+                             <select id="ticketPriority" name="priority" class="form-select">
+                                 <option value="0">Low</option>
+                                 <option value="1" selected>Medium</option>
+                                 <option value="2">High</option>
+                             </select>
+                         </div>
+
+                          <div class="mb-3">
+                              <label for="ticketAssignee" class="form-label">Assigned User</label>
+                              <select id="ticketAssignee" name="assignedToUserId" class="form-select">
+                                  <option value="">-- Unassigned --</option>
+                                  @foreach (var u in Db.Users.AsNoTracking().Cast<PublicTicketSystem.Models.ApplicationUser>().OrderBy(u => u.Email))
+                                  {
+                                      var display = !string.IsNullOrWhiteSpace(u.FullName) ? u.FullName : u.Email;
+                                      <option value="@u.Id">@display</option>
+                                  }
+                              </select>
+                          </div>
+
+                         <div class="d-flex gap-2">
+                             <button type="button" class="btn btn-secondary" id="ticketCreateCancel">Cancel</button>
+                             <button type="submit" class="btn btn-primary">Create</button>
+                         </div>
+                     </form>
+                 </div>
+
+                  <main role="main" class="pb-3" id="mainContent"><div class="page-frame">@RenderBody()</div></main>
+              </div>
+          </div>
+    }
+    else
+    {
+        <main role="main" class="pb-3" id="mainContent"><div class="page-frame">@RenderBody()</div></main>
+    }
+
+     <script src="~/lib/jquery/dist/jquery.min.js"></script>
+     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+     <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.0/dist/browser/signalr.min.js"></script>
+     <script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
+     <script src="~/js/site.js" asp-append-version="true"></script>
+     @if (TempData["StatusMessage"] != null)
+     {
+         <script>
+             document.addEventListener('DOMContentLoaded', function () {
+                      try {
+                      var msg = '@System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode((TempData["StatusMessage"] as string) ?? "")';
+                     var body = document.getElementById('app-toast-body');
+                     if (body) body.textContent = msg;
+                     var toastEl = document.getElementById('app-toast');
+                     if (toastEl && window.bootstrap) {
+                         var t = bootstrap.Toast.getOrCreateInstance(toastEl);
+                         t.show();
+                     }
+                 } catch (e) { console.error(e); }
+             });
+         </script>
+     }
+
+     @await RenderSectionAsync("Scripts", required: false)
+
+<script>
+    (function () {
+        const input = document.getElementById('ticketAffectedUser');
+        const list = document.getElementById('ticketAffectedUserList');
+        if (!input || !list) return;
+
+        let last = '';
+        let t = null;
+
+        async function fetchUsers(term) {
+            try {
+                const resp = await fetch('/Tickets/EmployeeSearch?term=' + encodeURIComponent(term));
+                if (!resp.ok) return [];
+                return await resp.json();
+            } catch {
+                return [];
+            }
+        }
+
+        input.addEventListener('input', function () {
+            const term = (input.value || '').trim();
+            if (term.length < 1 || term === last) return;
+            last = term;
+            if (t) clearTimeout(t);
+            t = setTimeout(async () => {
+                const items = await fetchUsers(term);
+                list.innerHTML = '';
+                for (const it of items) {
+                    const opt = document.createElement('option');
+                    opt.value = it;
+                    list.appendChild(opt);
+                }
+            }, 200);
+        });
+    })();
+</script>
+</body>
+</html>
